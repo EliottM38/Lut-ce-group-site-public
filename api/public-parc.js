@@ -140,7 +140,7 @@ export default async function handler(req, res) {
     categories: CATEGORIES.map(c => ({ nom: c, quantite: vehicles.filter(v => v.categorie === c).length }))
   };
 
-  res.setHeader('Cache-Control', vehicles.length ? 'public, s-maxage=120, stale-while-revalidate=600' : 'no-store');
+  res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   return res.status(200).json({
     generated_at: new Date().toISOString(),
