@@ -1,9 +1,1 @@
-{
-  "cleanUrls": false,
-  "crons": [
-    {
-      "path": "/api/parc-snapshot",
-      "schedule": "0 5 * * *"
-    }
-  ]
-}
+{"cleanUrls": false}
