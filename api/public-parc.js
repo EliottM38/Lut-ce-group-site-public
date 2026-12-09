@@ -39,7 +39,8 @@ const TARIF_META = [
   ['midibus',  'Midibus',          'Midibus',   ''],
   ['standard', 'Standards',        'Standards', ''],
   ['articule', 'Articulés',        'Articulés', ''],
-  ['bhns',     'BHNS',             'BHNS',      'À partir du N3'],
+  ['bhns',     'BHNS standard',    'BHNS',      'À partir du N3'],
+  ['bhns_articule', 'BHNS articulé', 'BHNS',      'À partir du N3'],
   ['carle',    'Cars | LE',        'LE & Cars', 'À partir du N4']
 ];
 
@@ -47,8 +48,9 @@ function buildTarifs(rows) {
   const t = {};
   for (const r of rows || []) t[r.key] = Number(r.value);
   return TARIF_META.map(([k, label, categorie, note]) => {
-    const d = TARIF_DEFAUT[k];
-    const val = suf => (Number.isFinite(t[`${k}_${suf}`]) && t[`${k}_${suf}`] > 0 ? t[`${k}_${suf}`] : d[suf]);
+    const sourceKey = k === 'bhns_articule' ? 'articule' : k;
+    const d = TARIF_DEFAUT[sourceKey];
+    const val = suf => (Number.isFinite(t[`${sourceKey}_${suf}`]) && t[`${sourceKey}_${suf}`] > 0 ? t[`${sourceKey}_${suf}`] : d[suf]);
     return { cle: k, label, categorie, note, j: val('j'), s: val('s'), m: val('m') };
   });
 }

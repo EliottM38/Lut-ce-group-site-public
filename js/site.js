@@ -562,7 +562,7 @@ function scrollspy() {
 const ENG = { 'Diesel': 'fa-gas-pump', 'Hybride': 'fa-leaf', 'Électrique': 'fa-bolt', 'GNV': 'fa-fire-flame-simple', 'Hydrogène': 'fa-droplet' };
 const engIcon = m => ENG[m] || 'fa-gas-pump';
 const TKEY = { 'Minibus': 'minibus', 'Midibus': 'midibus', 'Standards': 'standard', 'Articulés': 'articule', 'BHNS': 'bhns', 'LE & Cars': 'carle' };
-function tarifOf(cat, d) { const k = TKEY[cat]; return k && d && d.tarifs ? d.tarifs.find(t => t.cle === k) : null; }
+function tarifOf(cat, d) { const k = TKEY[cat]; return cat !== 'BHNS' && k && d && d.tarifs ? d.tarifs.find(t => t.cle === k) : null; }
 function yearsOf(m) { const y = Object.keys(m.annees || {}).sort(); return !y.length ? '' : (y.length === 1 ? y[0] : y[0] + ' – ' + y[y.length - 1]); }
 function fmtDate(s) { return s ? s.split('-').reverse().join('/') : ''; }
 const modelHref = m => `${BASE}modele.html?m=${encodeURIComponent(m.cle)}`;
@@ -659,7 +659,7 @@ function pageModele(d) {
   const tar = t ? `<div class="tbl-w"><table class="tbl"><thead><tr><th>Durée</th><th>Standard</th><th class="col-u">Ultimate</th></tr></thead><tbody>
       <tr><td>À la semaine</td><td><b>${fmt(t.s)} €</b></td><td class="col-u">Gratuit*</td></tr>
       <tr><td>Au mois</td><td><b>${fmt(t.m)} €</b></td><td class="col-u">Gratuit*</td></tr></tbody></table></div>
-      <p class="note">*Forfait Ultimate : gratuité totale dans la limite de 25 véhicules par type.${t.note ? ' ' + esc(t.note) + '.' : ''}</p>`
+      <p class="note">*Forfait Ultimate : gratuité totale dans la limite de 25 véhicules au total.${t.note ? ' ' + esc(t.note) + '.' : ''}</p>`
     : `<div class="callout"><b>Tarif sur demande</b>Ce type de véhicule n’a pas de tarif de location publié. Faites votre demande de location, nous vous répondrons.</div>`;
   const similar = d.models.filter(x => x.categorie === m.categorie && x.cle !== m.cle).slice(0, 8);
   out.innerHTML = `<div class="wrap"><div class="fiche">
