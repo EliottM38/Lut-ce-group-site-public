@@ -115,7 +115,7 @@ function footerHTML() {
   return `<footer class="ftr"><div class="wrap">
     <div class="ftr-top">
       <div><a class="brand" href="${BASE}index.html" aria-label="Lutèce Group — accueil">${logoHTML()}<span>Lutèce Group</span></a>
-        <p>Opérateur de transport et prestataire de service privé, spécialisé dans les services auxiliaires des transports terrestres.</p></div>
+        <p>Une alliance de joueurs de Transport Manager, réunie autour de services de location, d’exploitation et de financement.</p></div>
       <div><h4>Qui sommes-nous ?</h4><ul>${L('articles.html', 'Actualités')}${L('presentation.html', 'Présentation')}${L('reglement.html', 'Règlement de l’Alliance')}${L('forfaits.html', 'Nos forfaits')}${L('rejoindre.html', 'Nous rejoindre')}</ul></div>
       <div><h4>Service Location</h4><ul>${L('pole-location.html', 'Pôle Location')}${L('parc.html', 'Notre Parc')}${L('pole-location.html#tarifs', 'Tarifs de location')}${L('pole-location.html#sal', 'Service Après Location')}</ul></div>
       <div><h4>Exploitation &amp; Financement</h4><ul>${L('pole-exploitation.html', 'Pôle Exploitation')}${L('pole-exploitation.html#ateliers', 'Ateliers de l’Alliance')}${L('pole-financement.html', 'Pôle Financement')}${L('pole-financement.html#gold', 'Programme GOLD')}</ul></div>
@@ -701,7 +701,7 @@ function pageTarifs(d) {
 function init() {
   ensureFavicon();
   preloader();
-  mountChrome(); decorate(); splitStatement(); stagger(); observeReveal(); observeCounters(); tilt(); rails(); scrollspy();
+  mountChrome(); decorate(); stagger(); observeReveal(); observeCounters(); rails(); scrollspy();
   addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); onScroll();
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('loaded')));
   loadSite().then(st => {

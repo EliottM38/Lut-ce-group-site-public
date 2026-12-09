@@ -328,9 +328,9 @@ li[data-link].ok{display:list-item}
 .ftr-bot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:clamp(48px,6vw,84px);padding-top:26px;border-top:1px solid rgba(255,255,255,.12);font-size:13px;color:rgba(255,255,255,.45)}
 
 /* ---------- Animations d'apparition ---------- */
-.js .rv{opacity:0;transform:translate3d(0,46px,0);transition:opacity 1.2s var(--ease),transform 1.2s var(--ease);transition-delay:var(--d,0ms);will-change:opacity,transform}
-.js .rv.sc{transform:scale(.92)}
-.js .rv.lf{transform:translate3d(-46px,0,0)}
+.js .rv{opacity:0;transform:translate3d(0,18px,0);transition:opacity .55s ease,transform .55s ease;transition-delay:var(--d,0ms)}
+.js .rv.sc{transform:translate3d(0,18px,0)}
+.js .rv.lf{transform:translate3d(0,18px,0)}
 .js .rv.in{opacity:1;transform:none}
 
 /* transition de page (navigateurs compatibles) */
