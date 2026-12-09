@@ -83,10 +83,10 @@ const MENU = [
 const here = location.pathname.split('/').pop() || 'index.html';
 
 // Logo : images/logo.png (ou l'image « logo » configurée dans l'espace staff). Repli : monogramme LG.
-function logoHTML() { return `<img class="brand-logo" data-logo src="${BASE}images/logo.png" alt="" width="40" height="40"><span class="brand-mark" hidden>LG</span>`; }
+function logoHTML() { return `<span class="brand-logo-frame"><img class="brand-logo" data-logo src="${BASE}images/logo.png" alt="" width="40" height="40"></span><span class="brand-mark" hidden>LG</span>`; }
 function fixLogos() {
   $$('img[data-logo]').forEach(img => {
-    const fail = () => { img.hidden = true; const m = img.nextElementSibling; if (m && m.classList.contains('brand-mark')) m.hidden = false; };
+    const fail = () => { img.parentElement.hidden = true; const m = img.parentElement.nextElementSibling; if (m && m.classList.contains('brand-mark')) m.hidden = false; };
     img.addEventListener('error', fail, { once: true });
     if (img.complete && img.naturalWidth === 0) fail();
   });
@@ -277,7 +277,7 @@ function applyData(d) {
     }
   });
   const logo = httpUrl(d.site_images && d.site_images.logo);
-  if (logo) $$('img[data-logo]').forEach(img => { img.src = logo; img.hidden = false; const m = img.nextElementSibling; if (m && m.classList.contains('brand-mark')) m.hidden = true; });
+  if (logo) $$('img[data-logo]').forEach(img => { img.src = logo; img.parentElement.hidden = false; const m = img.parentElement.nextElementSibling; if (m && m.classList.contains('brand-mark')) m.hidden = true; });
   $$('[data-link]').forEach(el => {
     const u = d.links && (d.links[el.dataset.link] || (el.dataset.linkAlt && d.links[el.dataset.linkAlt]));
     if (!u) return;

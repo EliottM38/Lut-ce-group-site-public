@@ -18,7 +18,7 @@ const icons = {
 const animated = new Set([Search, Sun, Moon, Layers, ChartLine, Wallet, FileText]);
 function installIcons() {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const targets = document.querySelectorAll('.home-path-grid i, .svc i, #btn-search i, #btn-theme i, #sform > i');
+  const targets = document.querySelectorAll('.home-path-grid i, .poles i, .svc i, #btn-search i, #btn-theme i, #sform > i');
   targets.forEach((element) => {
     const iconClass = [...element.classList].find(name => icons[name]);
     if (!iconClass || element.dataset.lucideReady) return;

@@ -659,3 +659,27 @@ html[data-theme=dark] .svc>div,html[data-theme=dark] .mcard,html[data-theme=dark
 html[data-theme=dark] #btn-theme .t-sun,html:not([data-theme=dark]) #btn-theme .t-moon{display:block;opacity:0;filter:blur(2px)}
 @media(max-width:700px){.news-grid>*{flex-basis:88%}}
 @media(prefers-reduced-motion:reduce){#btn-theme .t-sun,#btn-theme .t-moon{transition:none}.news-grid{scroll-behavior:auto}}
+
+/* Accueil : services et identité */
+.brand-logo-frame{display:grid;place-items:center;flex:none;width:52px;height:52px;overflow:hidden;border-radius:10px;background:#fff}
+.brand-logo-frame[hidden],.brand-mark[hidden]{display:none}
+.brand .brand-logo,.hdr.scrolled .brand-logo,.ftr .brand-logo{width:88px;height:67px;max-width:none;padding:0;border-radius:0;background:transparent;box-shadow:none;filter:none;object-fit:contain}
+.hdr.scrolled .brand-logo-frame{width:46px;height:46px}
+.poles{gap:20px}
+.pole{aspect-ratio:auto;min-height:290px;align-items:stretch;background:var(--navy);border-radius:24px}
+.pole .bg{opacity:.42}
+.pole::after{background:linear-gradient(0deg,rgba(8,15,40,.88),rgba(8,15,40,.36))}
+.pole:hover .bg{transform:scale(1.025)}
+.pole-in{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:clamp(25px,3vw,36px)}
+.pole-in>i{display:grid;place-items:center;color:var(--gold-2);font-size:29px;margin-bottom:auto}
+.pole h3{margin:28px 0 12px}
+.pole p,.pole:hover p,.pole:focus-visible p{max-height:none;block-size:auto;opacity:1;overflow:visible}
+.svc{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:transparent;border:0;border-radius:0;overflow:visible}
+.svc>div{display:grid;grid-template-columns:42px 1fr;column-gap:20px;align-content:start;background:transparent!important;padding:26px 20px 26px 0;border-top:1px solid var(--line);box-shadow:none!important}
+.svc>div:nth-child(even){padding-left:28px}
+.svc i{grid-row:1 / span 2;width:auto;height:auto;display:block;margin:2px 0 0;background:none;color:var(--gold);font-size:27px;border-radius:0}
+.svc h3{margin:0 0 7px;font-size:19px}
+.svc p{max-width:42ch;line-height:1.6}
+@media(max-width:700px){.brand-logo-frame{width:44px;height:44px}.brand .brand-logo,.hdr.scrolled .brand-logo{width:76px;height:58px}.poles{grid-template-columns:1fr}.pole{min-height:220px}.svc{grid-template-columns:1fr}.svc>div:nth-child(even){padding-left:0}}
+.brand-logo-frame{position:relative}
+.brand .brand-logo,.hdr.scrolled .brand-logo,.ftr .brand-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
