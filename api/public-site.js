@@ -15,7 +15,7 @@ async function rest(base, h, path) {
 function articleOut(a, full) {
   const o = {
     slug: str(a.slug, 120), titre: str(a.titre, 200), resume: str(a.resume, 400),
-    image: url(a.image_url), date: str(a.publie_le || a.created_at, 40), auteur: str(a.auteur, 80),
+    image: url(a.image_url), image_credit: str(a.image_credit, 200), date: str(a.publie_le || a.created_at, 40), auteur: str(a.auteur, 80),
     categorie: str(a.categorie, 60)
   };
   if (full) o.contenu = str(a.contenu, 60000);
@@ -36,7 +36,7 @@ export default async function handler(req, res) {
   try {
     const [cfg, arts] = await Promise.allSettled([
       rest(base, h, 'app_config?select=key,value&key=in.(site_popup,site_links_extra,site_discord,site_reglement,site_brand,site_theme,site_navigation,site_seo,site_pages,site_home,site_publication)'),
-      rest(base, h, 'articles?select=' + cols + '&publie=eq.true&publie_le=lte.' + now + (slug ? '&slug=eq.' + slug + '&limit=1' : '&order=publie_le.desc&limit=60'))
+      rest(base, h, 'articles?select=' + cols + ',image_credit&publie=eq.true&publie_le=lte.' + now + (slug ? '&slug=eq.' + slug + '&limit=1' : '&order=publie_le.desc&limit=60')).catch(() => rest(base, h, 'articles?select=' + cols + '&publie=eq.true&publie_le=lte.' + now + (slug ? '&slug=eq.' + slug + '&limit=1' : '&order=publie_le.desc&limit=60')))
     ]);
     if (cfg.status === 'fulfilled') {
       const c = {};

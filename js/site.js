@@ -77,7 +77,7 @@ const MENU = [
       ['pole-exploitation.html#ateliers', 'Ateliers de l’Alliance', 'Réparations, révisions et véhicules de remplacement']] },
     { h: 'Financement', l: [
       ['pole-financement.html', 'Pôle Financement', 'CT, révisions, FCO et rénovations'],
-      ['pole-financement.html#gold', 'Programme GOLD', 'Daimler Buses et VDI Star'],
+      ['pole-financement.html#gold', 'Programme concession', 'Daimler Buses et VDI Star'],
       ['pole-financement.html#renovations', 'Rénovations', 'Prises en charge intérieures et techniques']] }] }
 ];
 const here = location.pathname.split('/').pop() || 'index.html';
@@ -99,7 +99,7 @@ function headerHTML() {
         `<a href="${BASE}${l[0]}"${l[3] ? ' class="sub"' : ''}><b>${esc(l[1])}</b>${l[2] ? `<span>${esc(l[2])}</span>` : ''}</a>`).join('')}</div>`).join('')}</div></div>`;
   }).join('');
   return `<a class="skip" href="#main">Aller au contenu</a><header class="hdr" id="hdr"><div class="wrap hdr-in">
-    <a class="brand" href="${BASE}index.html" aria-label="Lutèce Group — accueil">${logoHTML()}<span>Lutèce Group<small>Opérateur de transport</small></span></a>
+    <a class="brand" href="${BASE}index.html" aria-label="Lutèce Group — accueil">${logoHTML()}<span>Lutèce Group</span></a>
     <nav class="nav" id="nav" aria-label="Navigation principale">${items}<a class="btn btn-gold btn-sm hdr-cta" href="${BASE}rejoindre.html">Nous rejoindre</a></nav>
     <div class="hdr-tools">
       <button class="hdr-btn" id="btn-search" type="button" aria-label="Rechercher sur le site" aria-haspopup="dialog"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
@@ -115,13 +115,13 @@ function footerHTML() {
   return `<footer class="ftr"><div class="wrap">
     <div class="ftr-top">
       <div><a class="brand" href="${BASE}index.html" aria-label="Lutèce Group — accueil">${logoHTML()}<span>Lutèce Group</span></a>
-        <p>Une alliance de joueurs de Transport Manager, réunie autour de services de location, d’exploitation et de financement.</p></div>
+        </div>
       <div><h4>Qui sommes-nous ?</h4><ul>${L('articles.html', 'Actualités')}${L('presentation.html', 'Présentation')}${L('reglement.html', 'Règlement de l’Alliance')}${L('forfaits.html', 'Nos forfaits')}${L('rejoindre.html', 'Nous rejoindre')}</ul></div>
       <div><h4>Service Location</h4><ul>${L('pole-location.html', 'Pôle Location')}${L('parc.html', 'Notre Parc')}${L('pole-location.html#tarifs', 'Tarifs de location')}${L('pole-location.html#sal', 'Service Après Location')}</ul></div>
-      <div><h4>Exploitation &amp; Financement</h4><ul>${L('pole-exploitation.html', 'Pôle Exploitation')}${L('pole-exploitation.html#ateliers', 'Ateliers de l’Alliance')}${L('pole-financement.html', 'Pôle Financement')}${L('pole-financement.html#gold', 'Programme GOLD')}</ul></div>
+      <div><h4>Exploitation &amp; Financement</h4><ul>${L('pole-exploitation.html', 'Pôle Exploitation')}${L('pole-exploitation.html#ateliers', 'Ateliers de l’Alliance')}${L('pole-financement.html', 'Pôle Financement')}${L('pole-financement.html#gold', 'Programme concession')}</ul></div>
       <div><h4>Liens utiles</h4><ul>${K('forum', 'Forum Transport Manager')}${K('tm', 'Transport Manager')}${K('demande_location', 'Demande de location')}${K('sal', 'Formulaire S.A.L')}${K('intervention', 'Intervention atelier')}${K('remboursement', 'Demande de remboursement')}${K('disponibilites', 'Disponibilités du parc')}<span id="ftr-extra" style="display:contents"></span></ul></div>
     </div>
-    <div class="ftr-bot"><span>© 2026 Lutèce Group · Alliance du jeu Transport Manager</span>
+    <div class="ftr-bot"><span>Lutèce Group</span>
       <span class="lg"><a href="${BASE}mentions-legales.html">Mentions légales</a><a href="${BASE}confidentialite.html">Confidentialité</a><a href="${BASE}cgv-cgu.html">CGV / CGU</a></span></div>
   </div></footer>
   <button class="to-top" id="to-top" type="button" aria-label="Retour en haut de la page"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
@@ -167,7 +167,7 @@ const PAGES = [
   ['pole-exploitation.html', 'Pôle Exploitation', 'intérimaires mécaniciens conducteurs ateliers'],
   ['pole-exploitation.html#ateliers', 'Ateliers de l’Alliance', 'panne options véhicule de remplacement révision'],
   ['pole-financement.html', 'Pôle Financement', 'contrôle technique révision fco rénovation crédit banque'],
-  ['pole-financement.html#gold', 'Programme GOLD', 'daimler buses evobus vdi star'],
+  ['pole-financement.html#gold', 'Programme concession', 'daimler buses evobus vdi star'],
   ['articles.html', 'Actualités', 'articles annonces nouvelles'],
   ['mentions-legales.html', 'Mentions légales', 'éditeur hébergeur contact'],
   ['confidentialite.html', 'Confidentialité', 'données cookies rgpd vie privée'],
@@ -268,7 +268,13 @@ function applyData(d) {
   if (!d) return;
   $$('[data-img]').forEach(el => {
     const u = httpUrl(d.site_images && d.site_images[el.dataset.img]);
-    if (u) { el.style.backgroundImage = `url("${u}")`; el.classList.remove('noimg'); el.classList.add('has'); }
+    if (u) {
+      el.style.backgroundImage = `url("${u}")`; el.classList.remove('noimg'); el.classList.add('has');
+      const credit = d.photo_credits && d.photo_credits[u], parent = el.parentElement;
+      if (credit && parent && !parent.querySelector('[data-image-credit]')) {
+        const label = document.createElement('span'); label.className = 'image-credit'; label.dataset.imageCredit = ''; label.textContent = 'Photo : ' + credit; parent.appendChild(label);
+      }
+    }
   });
   const logo = httpUrl(d.site_images && d.site_images.logo);
   if (logo) $$('img[data-logo]').forEach(img => { img.src = logo; img.hidden = false; const m = img.nextElementSibling; if (m && m.classList.contains('brand-mark')) m.hidden = true; });
@@ -364,23 +370,6 @@ function applyStudioSettings(s) {
   if (s.seo && s.seo.title && here === 'index.html') document.title = s.seo.title;
 }
 
-function discordHTML(dc) {
-  return `<iframe title="Discord de Lutèce Group" src="https://discord.com/widget?id=${encodeURIComponent(dc.id)}&theme=${dc.theme}" width="350" height="500" allowtransparency="true" frameborder="0" loading="lazy" sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"></iframe>`;
-}
-function mountDiscord(s) {
-  const dc = s && s.discord;
-  $$('[data-discord]').forEach(el => {
-    if (!dc) { el.hidden = true; return; }
-    const box = $('.dc-frame', el);
-    // Rien n'est demandé à Discord tant que le visiteur ne clique pas (vie privée).
-    if (box) {
-      box.innerHTML = '<div class="dc-ask"><p>Le widget est fourni par Discord. En l’affichant, votre navigateur se connecte aux serveurs de Discord.</p><button class="btn btn-gold" type="button">Afficher le widget Discord</button></div>';
-      $('button', box).addEventListener('click', () => { box.innerHTML = discordHTML(dc); });
-    }
-    el.hidden = false;
-  });
-}
-
 function showPopup(s) {
   const p = s && s.popup;
   if (!p || $('#popup')) return;
@@ -412,17 +401,21 @@ function showPopup(s) {
 function artCard(a, i) {
   const image = httpUrl(a.image);
   return `<a class="acard rv" style="--d:${(i % 3) * 80}ms" href="${BASE}article.html?s=${encodeURIComponent(a.slug)}">
-    <div class="acard-img${image ? '' : ' noimg'}"${image ? ` style="background-image:url('${esc(image)}')"` : ''}></div>
+    <div class="acard-img${image ? '' : ' noimg'}"${image ? ` style="background-image:url('${esc(image)}')"` : ''}>${image && a.image_credit ? `<span class="image-credit">Photo : ${esc(a.image_credit)}</span>` : ''}</div>
     <div class="acard-b"><span class="chip-k">${esc(a.categorie || 'Actualité')}</span><h3>${esc(a.titre)}</h3>
-      <p>${esc(a.resume)}</p><small>${esc(fmtDay(a.date))}${a.auteur ? ' · ' + esc(a.auteur) : ''}</small></div></a>`;
+      <p>${esc(a.resume)}</p><small>${esc(fmtDay(a.date))}${a.auteur ? ', ' + esc(a.auteur) : ''}</small></div></a>`;
 }
 
 function pageHomeNews(s) {
   const box = $('#home-news'); if (!box) return;
-  const list = (s && s.articles || []).slice(0, 3);
+  const list = (s && s.articles || []).slice(0, 12);
   if (!list.length) { box.hidden = true; return; }
   $('.news-grid', box).innerHTML = list.map(artCard).join('');
   box.hidden = false;
+  const rail = $('.news-grid', box);
+  $('[data-news-prev]', box).addEventListener('click', () => rail.scrollBy({left: -rail.clientWidth * .8, behavior: REDUCE ? 'instant' : 'smooth'}));
+  $('[data-news-next]', box).addEventListener('click', () => rail.scrollBy({left: rail.clientWidth * .8, behavior: REDUCE ? 'instant' : 'smooth'}));
+  $('.news-controls', box).hidden = list.length < 2;
 }
 
 function pageArticles(s) {
@@ -431,7 +424,7 @@ function pageArticles(s) {
   if (!list.length) { g.innerHTML = `<div class="empty"><b>Aucun article pour le moment</b>Les actualités de l’alliance apparaîtront ici.</div>`; return; }
   const featured = list[0], feature = $('#news-feature'), toolbar = $('#news-toolbar');
   const image = httpUrl(featured.image);
-  if (feature) feature.innerHTML = `<a class="news-feature rv" href="${BASE}article.html?s=${encodeURIComponent(featured.slug)}"><div class="news-feature-img${image ? '' : ' noimg'}"${image ? ` style="background-image:url('${esc(image)}')"` : ''}></div><div><span class="chip-k">À la une · ${esc(featured.categorie || 'Actualité')}</span><h2>${esc(featured.titre)}</h2><p>${esc(featured.resume)}</p><small>${esc(fmtDay(featured.date))}${featured.auteur ? ' · ' + esc(featured.auteur) : ''}</small><b class="news-read">Lire l’article <i class="fa-solid fa-arrow-right"></i></b></div></a>`;
+  if (feature) feature.innerHTML = `<a class="news-feature rv" href="${BASE}article.html?s=${encodeURIComponent(featured.slug)}"><div class="news-feature-img${image ? '' : ' noimg'}"${image ? ` style="background-image:url('${esc(image)}')"` : ''}>${image && featured.image_credit ? `<span class="image-credit">Photo : ${esc(featured.image_credit)}</span>` : ''}</div><div><span class="chip-k">À la une · ${esc(featured.categorie || 'Actualité')}</span><h2>${esc(featured.titre)}</h2><p>${esc(featured.resume)}</p><small>${esc(fmtDay(featured.date))}${featured.auteur ? ', ' + esc(featured.auteur) : ''}</small><b class="news-read">Lire l’article </b></div></a>`;
   const cats = Array.from(new Set(list.map(a => a.categorie || 'Actualité')));
   let active = 'Tout';
   function render(){ const rest = list.slice(1).filter(a => active === 'Tout' || (a.categorie || 'Actualité') === active); g.innerHTML = rest.length ? rest.map(artCard).join('') : '<div class="empty"><b>Aucun article dans cette catégorie</b>Choisissez une autre catégorie.</div>'; observeReveal(g); }
@@ -453,14 +446,14 @@ async function pageArticle() {
   const a = s && s.article;
   if (!a) {
     t.textContent = 'Article introuvable';
-    $('#art-body').innerHTML = `<div class="empty"><b>Cet article n’existe pas ou n’est plus en ligne.</b><a class="link" href="${BASE}articles.html">Voir toutes les actualités <i class="fa-solid fa-arrow-right"></i></a></div>`;
+    $('#art-body').innerHTML = `<div class="empty"><b>Cet article n’existe pas ou n’est plus en ligne.</b><a class="link" href="${BASE}articles.html">Voir toutes les actualités </a></div>`;
     return;
   }
   document.title = a.titre + ' — Lutèce Group';
   t.textContent = a.titre;
-  $('#art-meta').textContent = fmtDay(a.date) + (a.auteur ? ' · ' + a.auteur : '');
+  $('#art-meta').textContent = fmtDay(a.date) + (a.auteur ? ', ' + a.auteur : '');
   const image = httpUrl(a.image);
-  if (image) { const im = $('#art-img'); im.style.backgroundImage = `url("${image}")`; im.hidden = false; }
+  if (image) { const im = $('#art-img'); im.style.backgroundImage = `url("${image}")`; im.hidden = false; if (a.image_credit) { const credit = document.createElement('span'); credit.className = 'image-credit'; credit.textContent = 'Photo : ' + a.image_credit; im.appendChild(credit); } }
   $('#art-body').innerHTML = paragraphs(a.contenu);
 }
 
@@ -468,9 +461,7 @@ async function pageArticle() {
 let ro;
 function observeReveal(scope) {
   const els = $$('.rv:not(.in)', scope || document);
-  if (REDUCE || !('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); return; }
-  if (!ro) ro = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); ro.unobserve(e.target); } }), { threshold: .12, rootMargin: '0px 0px -6% 0px' });
-  els.forEach(e => ro.observe(e));
+  els.forEach(e => e.classList.add('in'));
 }
 function stagger() {
   $$('[data-stagger]').forEach(p => $$(':scope > .rv', p).forEach((c, i) => c.style.setProperty('--d', (i * 90) + 'ms')));
@@ -579,14 +570,14 @@ const modelHref = m => `${BASE}modele.html?m=${encodeURIComponent(m.cle)}`;
 function cardHTML(m, d, i) {
   const t = tarifOf(m.categorie, d), photo = m.photos && m.photos[0];
   const avail = m.suivis > 0 ? (m.disponibles > 0 ? `<span class="avail">${m.disponibles} disponible${m.disponibles > 1 ? 's' : ''}</span>` : '') : '';
-  const motors = (m.moteurs || []).length ? `<li><i class="fa-solid ${engIcon(m.moteurs[0])}"></i>${esc(m.moteurs.join(' · '))}</li>` : '';
+  const motors = (m.moteurs || []).length ? `<li><i class="fa-solid ${engIcon(m.moteurs[0])}"></i>${esc(m.moteurs.join(', '))}</li>` : '';
   const yrs = yearsOf(m) ? `<li><i class="fa-regular fa-calendar"></i>${esc(yearsOf(m))}</li>` : '';
   return `<a class="mcard fadein" style="--d:${Math.min(i, 12) * 55}ms" href="${modelHref(m)}">
     <div class="mcard-media">${photo ? `<img src="${esc(photo)}" alt="${esc(m.marque + ' ' + m.modele)}" loading="lazy" decoding="async">` : `<div class="ph">${busSVG(m.categorie)}</div>`}
-      <span class="tag">${esc(m.categorie)}</span>${avail}</div>
+      <span class="tag">${esc(m.categorie)}</span>${avail}${photo && d.photo_credits && d.photo_credits[photo] ? `<span class="image-credit">Photo : ${esc(d.photo_credits[photo])}</span>` : ''}</div>
     <div class="mcard-body"><div class="mcard-brand">${esc(m.marque || '—')}</div><h3>${esc(m.modele)}</h3>
       <ul class="specs">${motors}${yrs}<li><i class="fa-solid fa-bus"></i>${m.quantite} véhicule${m.quantite > 1 ? 's' : ''}</li></ul>
-      <div class="mcard-foot"><span class="price">${t ? `<i>Location dès</i>${fmt(t.s)} € <small>/ semaine</small>` : '<i>Location</i><small>Tarif sur demande</small>'}</span><span class="more"><i class="fa-solid fa-arrow-right"></i></span></div></div></a>`;
+      <div class="mcard-foot"><span class="price">${t ? `<i>Location dès</i>${fmt(t.s)} € <small>/ semaine</small>` : '<i>Location</i><small>Tarif sur demande</small>'}</span><span class="more"></span></div></div></a>`;
 }
 
 function pageHome(d) {
@@ -644,7 +635,7 @@ function pageModele(d) {
   const key = new URLSearchParams(location.search).get('m') || '';
   const m = d && d.models ? d.models.find(x => x.cle === key) : null;
   if (!m) {
-    out.innerHTML = `<div class="empty"><b>${d ? 'Modèle introuvable' : 'Catalogue momentanément indisponible'}</b><a class="link" href="${BASE}parc.html"><i class="fa-solid fa-arrow-left"></i> Retour au parc</a></div>`;
+    out.innerHTML = `<div class="empty"><b>${d ? 'Modèle introuvable' : 'Catalogue momentanément indisponible'}</b><a class="link" href="${BASE}parc.html">Retour au parc</a></div>`;
     return;
   }
   document.title = `${m.marque} ${m.modele} — Lutèce Group`;
@@ -657,8 +648,9 @@ function pageModele(d) {
   const gal = photos.length
     ? photos.map((p, i) => `<img class="${i ? '' : 'show'}" data-i="${i}" src="${esc(p)}" alt="${esc(m.marque + ' ' + m.modele)} — photo ${i + 1}" decoding="async">`).join('')
     : `<div class="ph show">${busSVG(m.categorie)}</div>`;
+  const credit = photos[0] && d.photo_credits && d.photo_credits[photos[0]];
   const thumbs = photos.length > 1 ? `<div class="gal-thumbs">${photos.map((p, i) => `<button type="button" class="${i ? '' : 'on'}" data-i="${i}" aria-label="Photo ${i + 1}"><img src="${esc(p)}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
-  const kv = [['Catégorie', m.categorie], ['Constructeur', m.marque], ['Motorisation', (m.moteurs || []).join(' · ')], ['Mise en service', yearsOf(m)],
+  const kv = [['Catégorie', m.categorie], ['Constructeur', m.marque], ['Motorisation', (m.moteurs || []).join(', ')], ['Mise en service', yearsOf(m)],
     ['Places', m.places], ['Portes', m.portes], ['Consommation', m.conso], ['Climatisation / ventilation', m.clim], ['Accessibilité', m.accessibilite], ['Options', m.options], ['Au parc', m.quantite + ' véhicule' + (m.quantite > 1 ? 's' : '')]]
     .filter(x => x[1]).map(x => `<div><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('');
   const sCls = { 'Disponible': 's-disp', 'En préparation': 's-prep', 'Aux ateliers': 's-atel', 'En location': 's-loc' };
@@ -671,7 +663,7 @@ function pageModele(d) {
     : `<div class="callout"><b>Tarif sur demande</b>Ce type de véhicule n’a pas de tarif de location publié. Faites votre demande de location, nous vous répondrons.</div>`;
   const similar = d.models.filter(x => x.categorie === m.categorie && x.cle !== m.cle).slice(0, 8);
   out.innerHTML = `<div class="wrap"><div class="fiche">
-    <div class="rv"><div class="gal-main" id="gal">${gal}</div>${thumbs}</div>
+    <div class="rv"><div class="gal-main" id="gal">${gal}</div><p class="photo-credit" id="photo-credit" ${credit ? '' : 'hidden'}>${credit ? 'Photo : ' + esc(credit) : ''}</p>${thumbs}</div>
     <aside class="fiche-side rv" style="--d:120ms"><span class="eyebrow">${esc(m.categorie)}</span><h1>${esc(m.modele)}</h1><div class="lead" style="font-size:19px">${esc(m.marque)}</div>
       <div class="kv">${kv}</div>
       <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-dark" data-link="demande_location" href="#"><i class="fa-solid fa-file-signature"></i> Demander la location</a><a class="btn btn-line" href="${BASE}pole-location.html#tarifs">Conditions de location</a></div>
@@ -681,13 +673,15 @@ function pageModele(d) {
       <div class="tbl-w rv"><table class="tbl"><thead><tr><th>N° de parc</th><th>Mise en service</th><th>Motorisation</th><th>Disponibilité</th></tr></thead><tbody>${rows}</tbody></table></div>
       </div></section>` : ''}
     ${similar.length ? `<section class="sec sec--dark"><div class="wrap" data-rail><div class="rail-top"><div><span class="eyebrow">Dans la même catégorie</span><h2 class="h-md" style="margin-top:14px">D’autres ${esc(m.categorie)}</h2></div>
-      <div class="rail-ctl"><button data-prev aria-label="Précédent"><i class="fa-solid fa-arrow-left"></i></button><button data-next aria-label="Suivant"><i class="fa-solid fa-arrow-right"></i></button></div></div>
+      <div class="rail-ctl"><button data-prev aria-label="Précédent">Précédent</button><button data-next aria-label="Suivant">Suivant</button></div></div>
       <div class="rail">${similar.map((x, i) => cardHTML(x, d, i)).join('')}</div></div></section>` : ''}`;
   // galerie
   const g = $('#gal');
   $$('.gal-thumbs button').forEach(b => b.addEventListener('click', () => {
     $$('img', g).forEach(i => i.classList.toggle('show', i.dataset.i === b.dataset.i));
     $$('.gal-thumbs button').forEach(x => x.classList.toggle('on', x === b));
+    const creditEl = $('#photo-credit'), credit = d.photo_credits && d.photo_credits[photos[Number(b.dataset.i)]];
+    if (creditEl) { creditEl.hidden = !credit; creditEl.textContent = credit ? 'Photo : ' + credit : ''; }
   }));
   applyData(d); observeReveal(out); rails();
 }
@@ -705,7 +699,7 @@ function init() {
   addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); onScroll();
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('loaded')));
   loadSite().then(st => {
-    applyStudioSettings(st); applyLinks(st); applyReglement(st); mountDiscord(st); showPopup(st);
+    applyStudioSettings(st); applyLinks(st); applyReglement(st); showPopup(st);
     if (page === 'home') pageHomeNews(st);
     if (page === 'articles') pageArticles(st);
     observeReveal(); onScroll();

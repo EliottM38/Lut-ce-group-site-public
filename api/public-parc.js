@@ -74,7 +74,7 @@ export default async function handler(req, res) {
     const [a, b, c] = await Promise.allSettled([
       getJSON(base + 'app_config?select=key,value&key=in.(site_links)', h),
       getJSON(base + 'tarifs?select=key,value', h),
-      getJSON(base + 'parc_photos?select=cle,storage_path,ordre&order=ordre.asc,created_at.asc', h)
+      getJSON(base + 'parc_photos?select=cle,storage_path,ordre,credit&order=ordre.asc,created_at.asc', h).catch(() => getJSON(base + 'parc_photos?select=cle,storage_path,ordre&order=ordre.asc,created_at.asc', h))
     ]);
     if (a.status === 'fulfilled') for (const r of a.value) { try { cfg[r.key] = JSON.parse(r.value); } catch (e) {} }
     if (b.status === 'fulfilled') tarifRows = b.value;
@@ -85,10 +85,12 @@ export default async function handler(req, res) {
   }
 
   const photoBase = SUPABASE_URL ? SUPABASE_URL.replace(/\/$/, '') + '/storage/v1/object/public/parc-photos/' : '';
-  const photos = {};
+  const photos = {}, photoCredits = {};
   for (const p of photoRows) {
     if (!p.cle || !p.storage_path || !photoBase) continue;
-    (photos[p.cle] = photos[p.cle] || []).push(photoBase + p.storage_path.split('/').map(encodeURIComponent).join('/'));
+    const url = photoBase + p.storage_path.split('/').map(encodeURIComponent).join('/');
+    (photos[p.cle] = photos[p.cle] || []).push(url);
+    if (p.credit) photoCredits[url] = String(p.credit).slice(0,200);
   }
 
   // Seule la nouvelle table, vide à sa création, alimente le catalogue.
@@ -157,6 +159,7 @@ export default async function handler(req, res) {
     })),
     tarifs: buildTarifs(tarifRows),
     site_images: siteImages,
+    photo_credits: Object.fromEntries([...modelList.flatMap(m => m.photos), ...Object.values(siteImages)].filter(url => photoCredits[url]).map(url => [url, photoCredits[url]])),
     links
   });
 }
