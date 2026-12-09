@@ -1,0 +1,17 @@
+{
+  "private": true,
+  "scripts": {
+    "build:icons": "npm run prepare:icons && esbuild icon-src/index.jsx --bundle --minify --format=iife --platform=browser --outfile=js/animate-icons.js",
+    "prepare:icons": "node icon-src/download.mjs"
+  },
+  "dependencies": {
+    "@animate-ui/react": "2.4.6",
+    "lucide-react": "^0.468.0",
+    "motion": "^14.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
