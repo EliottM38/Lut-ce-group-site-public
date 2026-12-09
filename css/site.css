@@ -684,3 +684,4 @@ html[data-theme=dark] .svc>div,html[data-theme=dark] .mcard,html[data-theme=dark
 #btn-theme .t-sun,#btn-theme .t-moon{display:block;position:absolute;transition:opacity .2s ease,filter .2s ease}
 html[data-theme=dark] #btn-theme .t-sun,html:not([data-theme=dark]) #btn-theme .t-moon{display:block;opacity:0;filter:blur(2px)}
 @media (prefers-reduced-motion:reduce){#btn-theme .t-sun,#btn-theme .t-moon{transition:none}}
+.popup-img{position:relative}

@@ -380,7 +380,7 @@ function showPopup(s) {
   const image = httpUrl(p.image), link = httpUrl(p.lien);
   el.innerHTML = `<div class="popup-bg" data-close></div><div class="popup-box">
     <button class="popup-x" type="button" data-close aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
-    ${image ? `<div class="popup-img" style="background-image:url('${esc(image)}')"></div>` : ''}
+    ${image ? `<div class="popup-img" style="background-image:url('${esc(image)}')">${p.image_credit ? `<span class="image-credit">Photo : ${esc(p.image_credit)}</span>` : ''}</div>` : ''}
     <div class="popup-body"><h2 id="popup-t">${esc(p.titre)}</h2>${p.texte ? `<p>${esc(p.texte).replace(/\n/g, '<br>')}</p>` : ''}
     <div class="popup-act">${link ? `<a class="btn btn-gold" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(p.bouton || 'En savoir plus')}</a>` : ''}<button class="btn btn-ghost" type="button" data-close>Fermer</button></div></div></div>`;
   const close = () => {

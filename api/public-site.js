@@ -46,7 +46,7 @@ export default async function handler(req, res) {
         const t = Date.now();
         const d0 = p.debut ? Date.parse(p.debut) : NaN, d1 = p.fin ? Date.parse(p.fin) : NaN;
         if ((isNaN(d0) || t >= d0) && (isNaN(d1) || t <= d1)) {
-          out.popup = { id: str(p.id || p.version || '', 40), titre: str(p.titre, 120), texte: str(p.texte, 1200), image: url(p.image), bouton: str(p.bouton, 60), lien: url(p.lien) };
+          out.popup = { id: str(p.id || p.version || '', 40), titre: str(p.titre, 120), texte: str(p.texte, 1200), image: url(p.image), image_credit: str(p.image_credit, 200), bouton: str(p.bouton, 60), lien: url(p.lien) };
         }
       }
       if (Array.isArray(c.site_links_extra)) {
