@@ -140,6 +140,14 @@ export default async function handler(req, res) {
     for (const k of ['places', 'portes', 'clim', 'accessibilite', 'options', 'conso']) if (!m[k] && v[k]) m[k] = v[k];
   }
   const modelList = [...models.values()];
+  for (const model of modelList) {
+    model.photos_par_annee = {};
+    for (const year of Object.keys(model.annees)) {
+      const yearPhotos = photos['manuel:' + model.cle + ':annee:' + year];
+      if (yearPhotos && yearPhotos.length) model.photos_par_annee[year] = yearPhotos;
+    }
+    if (!model.photos.length) model.photos = Object.values(model.photos_par_annee)[0] || [];
+  }
   if (!ordre.length) modelList.sort((a, b) => CATEGORIES.indexOf(a.categorie) - CATEGORIES.indexOf(b.categorie) || (a.marque + a.modele).localeCompare(b.marque + b.modele, 'fr'));
 
   const siteImages = {};
@@ -176,7 +184,7 @@ export default async function handler(req, res) {
     })),
     tarifs: buildTarifs(tarifRows),
     site_images: siteImages,
-    photo_credits: Object.fromEntries([...modelList.flatMap(m => m.photos), ...Object.values(siteImages)].filter(url => photoCredits[url]).map(url => [url, photoCredits[url]])),
+    photo_credits: Object.fromEntries([...modelList.flatMap(m => [...m.photos, ...Object.values(m.photos_par_annee).flat()]), ...Object.values(siteImages)].filter(url => photoCredits[url]).map(url => [url, photoCredits[url]])),
     links
   });
 }

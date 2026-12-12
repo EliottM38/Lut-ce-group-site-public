@@ -657,17 +657,21 @@ function pageModele(d) {
   const hero = $('#fiche-hero-title'); if (hero) hero.textContent = `${m.marque} ${m.modele}`.trim();
   const t = tarifOf(m.categorie, d);
   const vs = (d.vehicles || []).filter(v => v.cle === m.cle);
-  const photos = m.photos || [];
+  const yearPhotos = m.photos_par_annee || {};
+  const entries = [];
+  Object.entries(yearPhotos).sort(([a],[b]) => a.localeCompare(b)).forEach(([year, urls]) => urls.forEach(url => entries.push({url, year})));
+  (m.photos || []).forEach(url => { if (!entries.some(entry => entry.url === url)) entries.unshift({url, year: ''}); });
+  const photos = entries.map(entry => entry.url);
   const gal = photos.length
     ? photos.map((p, i) => `<img class="${i ? '' : 'show'}" data-i="${i}" src="${esc(p)}" alt="${esc(m.marque + ' ' + m.modele)} — photo ${i + 1}" decoding="async">`).join('')
     : `<div class="ph show">${busSVG(m.categorie)}</div>`;
   const credit = photos[0] && d.photo_credits && d.photo_credits[photos[0]];
-  const thumbs = photos.length > 1 ? `<div class="gal-thumbs">${photos.map((p, i) => `<button type="button" class="${i ? '' : 'on'}" data-i="${i}" aria-label="Photo ${i + 1}"><img src="${esc(p)}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
+  const thumbs = photos.length > 1 ? `<div class="gal-thumbs">${photos.map((p, i) => `<button type="button" class="${i ? '' : 'on'}" data-i="${i}" aria-label="Photo ${i + 1}${entries[i].year ? ' – année ' + esc(entries[i].year) : ' – modèle'}" title="${entries[i].year ? 'Année ' + esc(entries[i].year) : 'Photo du modèle'}"><img src="${esc(p)}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
   const kv = [['Catégorie', m.categorie], ['Constructeur', m.marque], ['Motorisation', (m.moteurs || []).join(', ')], ['Mise en service', yearsOf(m)],
     ['Places', m.places], ['Portes', m.portes], ['Consommation', m.conso], ['Climatisation / ventilation', m.clim], ['Accessibilité', m.accessibilite], ['Options', m.options], ['Au parc', m.quantite + ' véhicule' + (m.quantite > 1 ? 's' : '')]]
     .filter(x => x[1]).map(x => `<div><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('');
   const sCls = { 'Disponible': 's-disp', 'En préparation': 's-prep', 'Aux ateliers': 's-atel', 'En location': 's-loc' };
-  const rows = vs.map(v => `<tr><td><b>${esc(v.ref || '—')}</b></td><td>${esc(v.annee || '—')}</td>
+  const rows = vs.map(v => `<tr><td><b>${esc(v.ref || '—')}</b></td><td>${esc(v.annee || '—')}${yearPhotos[v.annee] && yearPhotos[v.annee].length ? ` <button type="button" class="photo-year-link" data-photo-year="${esc(v.annee)}">Voir la photo</button>` : ''}</td>
     <td>${v.etat_tech == null ? '—' : esc(v.etat_tech) + ' %'}</td><td>${v.etat_int == null ? '—' : esc(v.etat_int) + ' %'}</td><td>${v.statut ? `<span class="badge ${sCls[v.statut] || ''}">${esc(v.statut)}</span>${v.retour ? ` <small style="color:var(--muted)">retour le ${fmtDate(v.retour)}</small>` : ''}` : '<span style="color:var(--muted)">—</span>'}</td></tr>`).join('');
   const tar = t ? `<div class="tbl-w"><table class="tbl"><thead><tr><th>Durée</th><th>Standard</th><th class="col-u">Ultimate</th></tr></thead><tbody>
       <tr><td>À la semaine</td><td><b>${fmt(t.s)} €</b></td><td class="col-u">Gratuit*</td></tr>
@@ -690,12 +694,18 @@ function pageModele(d) {
       <div class="rail">${similar.map((x, i) => cardHTML(x, d, i)).join('')}</div></div></section>` : ''}`;
   // galerie
   const g = $('#gal');
-  $$('.gal-thumbs button').forEach(b => b.addEventListener('click', () => {
-    $$('img', g).forEach(i => i.classList.toggle('show', i.dataset.i === b.dataset.i));
-    $$('.gal-thumbs button').forEach(x => x.classList.toggle('on', x === b));
-    const creditEl = $('#photo-credit'), credit = d.photo_credits && d.photo_credits[photos[Number(b.dataset.i)]];
-    if (creditEl) { creditEl.hidden = !credit; creditEl.textContent = credit ? 'Photo : ' + credit : ''; }
+  function selectPhoto(i) {
+    $$('img', g).forEach(img => img.classList.toggle('show', Number(img.dataset.i) === i));
+    $$('.gal-thumbs button').forEach(button => button.classList.toggle('on', Number(button.dataset.i) === i));
+    const creditEl = $('#photo-credit'), entry = entries[i], credit = entry && d.photo_credits && d.photo_credits[entry.url];
+    if (creditEl) { creditEl.hidden = !entry || (!credit && !entry.year); creditEl.textContent = [entry && entry.year ? 'Année ' + entry.year : '', credit ? 'Photo : ' + credit : ''].filter(Boolean).join(' — '); }
+  }
+  $$('.gal-thumbs button').forEach(b => b.addEventListener('click', () => selectPhoto(Number(b.dataset.i))));
+  $$('[data-photo-year]', out).forEach(b => b.addEventListener('click', () => {
+    const i = entries.findIndex(entry => entry.year === b.dataset.photoYear); if (i < 0) return;
+    selectPhoto(i); g.scrollIntoView({behavior: REDUCE ? 'auto' : 'smooth', block: 'center'});
   }));
+  if (entries.length) selectPhoto(0);
   applyData(d); observeReveal(out); rails();
 }
 
