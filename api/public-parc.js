@@ -74,7 +74,7 @@ export default async function handler(req, res) {
     const base = SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/';
     dbBase = base; dbH = h;
     const [a, b, c] = await Promise.allSettled([
-      getJSON(base + 'app_config?select=key,value&key=in.(site_links)', h),
+      getJSON(base + 'app_config?select=key,value&key=in.(site_links,parc_ordre)', h),
       getJSON(base + 'tarifs?select=key,value', h),
       getJSON(base + 'parc_photos?select=cle,storage_path,ordre,credit&order=ordre.asc,created_at.asc', h).catch(() => getJSON(base + 'parc_photos?select=cle,storage_path,ordre&order=ordre.asc,created_at.asc', h))
     ]);
@@ -100,12 +100,16 @@ export default async function handler(req, res) {
   let vehicles = [];
   if (!dbH) return res.status(503).json({ error: 'Catalogue indisponible' });
   try {
-    const rows = await getJSON(dbBase + 'parc_vehicules?select=ref,marque,modele,categorie,moteur,annee,places,portes,clim,accessibilite,options,conso,statut,retour,etat_tech,etat_int&publie=eq.true&order=ref.asc', dbH);
+    const rows = await getJSON(dbBase + 'parc_vehicules?select=id,ref,marque,modele,categorie,moteur,annee,places,portes,clim,accessibilite,options,conso,statut,retour,etat_tech,etat_int&publie=eq.true&order=ref.asc', dbH);
     vehicles = rows.map(v => ({ ...v, cle: cleOf(v.marque, v.modele) }));
     sources.manual = true;
   } catch (e) {
     return res.status(503).json({ error: 'Catalogue indisponible' });
   }
+
+  const ordre = Array.isArray(cfg.parc_ordre) ? cfg.parc_ordre.filter(x => typeof x === 'string').slice(0, 10000) : [];
+  const positions = new Map(ordre.map((id, i) => [id, i]));
+  if (ordre.length) vehicles.sort((a,b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity) || String(a.ref).localeCompare(String(b.ref), 'fr', {numeric:true}));
 
   // 5) Modèles agrégés (catalogue)
   const models = new Map();
@@ -124,8 +128,8 @@ export default async function handler(req, res) {
     if (v.annee) m.annees[v.annee] = (m.annees[v.annee] || 0) + 1;
     for (const k of ['places', 'portes', 'clim', 'accessibilite', 'options', 'conso']) if (!m[k] && v[k]) m[k] = v[k];
   }
-  const modelList = [...models.values()].sort((a, b) =>
-    CATEGORIES.indexOf(a.categorie) - CATEGORIES.indexOf(b.categorie) || (a.marque + a.modele).localeCompare(b.marque + b.modele, 'fr'));
+  const modelList = [...models.values()];
+  if (!ordre.length) modelList.sort((a, b) => CATEGORIES.indexOf(a.categorie) - CATEGORIES.indexOf(b.categorie) || (a.marque + a.modele).localeCompare(b.marque + b.modele, 'fr'));
 
   const siteImages = {};
   for (const k of Object.keys(photos)) if (k.startsWith('site:')) siteImages[k.slice(5)] = photos[k][0];
@@ -152,6 +156,7 @@ export default async function handler(req, res) {
     categories: CATEGORIES,
     stats,
     models: modelList,
+    ordre_personnalise: ordre.length > 0,
     // champs publics uniquement (liste blanche)
     vehicles: vehicles.map(v => ({
       ref: v.ref, cle: v.cle, categorie: v.categorie, marque: v.marque, modele: v.modele,

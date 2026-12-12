@@ -599,7 +599,7 @@ function pageHome(d) {
     return;
   }
   const compare = (a, b) => ((b.photos || []).length - (a.photos || []).length) || (b.quantite - a.quantite);
-  const list = (d.models.toSorted ? d.models.toSorted(compare) : d.models.slice().sort(compare)).slice(0, 10);
+  const list = (d.ordre_personnalise ? d.models.slice() : (d.models.toSorted ? d.models.toSorted(compare) : d.models.slice().sort(compare))).slice(0, 10);
   rail.innerHTML = list.map((m, i) => cardHTML(m, d, i)).join('');
 }
 
@@ -611,7 +611,7 @@ function pageParc(d) {
     grid.innerHTML = `<div class="empty"><b>${d ? 'Le catalogue est en cours de mise en ligne' : 'Le catalogue est momentanément indisponible'}</b>${d ? 'Revenez bientôt : les véhicules de l’alliance apparaîtront ici.' : 'Merci de réessayer dans quelques instants.'}</div>`;
     return;
   }
-  const S = { cat: new URLSearchParams(location.search).get('cat') || 'Tous', q: '', moteur: '', dispo: false, sort: 'cat' };
+  const S = { cat: new URLSearchParams(location.search).get('cat') || 'Tous', q: '', moteur: '', dispo: false, sort: 'ordre' };
   if (S.cat !== 'Tous' && !CATS.includes(S.cat)) S.cat = 'Tous';
   const cnt = c => d.models.filter(m => c === 'Tous' || m.categorie === c).reduce((n, m) => n + m.quantite, 0);
   $('#chips').innerHTML = ['Tous'].concat(CATS).filter(c => c === 'Tous' || cnt(c) > 0).map(c => `<button class="chip" type="button" data-c="${esc(c)}" aria-pressed="${c === S.cat}">${esc(c)} <em>${cnt(c)}</em></button>`).join('');
@@ -629,7 +629,7 @@ function pageParc(d) {
       qte: (a, b) => b.quantite - a.quantite,
       recent: (a, b) => (Object.keys(b.annees || {}).sort().pop() || 0) - (Object.keys(a.annees || {}).sort().pop() || 0)
     };
-    l.sort(by[S.sort]);
+    if (S.sort !== 'ordre') l.sort(by[S.sort]);
     const vehicleCount = l.reduce((n, m) => n + m.quantite, 0);
     $('#count').textContent = `${l.length} modèle${l.length > 1 ? 's' : ''} · ${vehicleCount} véhicule${vehicleCount > 1 ? 's' : ''}`;
     grid.innerHTML = l.length ? l.map((m, i) => cardHTML(m, d, i)).join('') : '<div class="empty"><b>Aucun modèle ne correspond</b>Essayez d’élargir vos filtres.</div>';
@@ -667,8 +667,8 @@ function pageModele(d) {
     ['Places', m.places], ['Portes', m.portes], ['Consommation', m.conso], ['Climatisation / ventilation', m.clim], ['Accessibilité', m.accessibilite], ['Options', m.options], ['Au parc', m.quantite + ' véhicule' + (m.quantite > 1 ? 's' : '')]]
     .filter(x => x[1]).map(x => `<div><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('');
   const sCls = { 'Disponible': 's-disp', 'En préparation': 's-prep', 'Aux ateliers': 's-atel', 'En location': 's-loc' };
-  const rows = vs.sort((a, b) => String(a.ref).localeCompare(String(b.ref), 'fr', { numeric: true })).map(v => `<tr><td><b>${esc(v.ref || '—')}</b></td><td>${esc(v.annee || '—')}</td><td>${esc(v.moteur || '—')}</td>
-    <td>${v.etat_tech == null ? '—' : esc(v.etat_tech) + ' %'}</td><td>${v.etat_int == null ? '—' : esc(v.etat_int) + ' %'}</td><td>${v.statut ? `<span class="badge ${sCls[v.statut] || ''}">${esc(v.statut)}</span>${v.retour ? ` <small style="color:var(--muted)">retour le ${fmtDate(v.retour)}</small>` : ''}` : '<span style="color:var(--muted)">—</span>'}</td><td>${[['Places',v.places],['Portes',v.portes],['Climatisation',v.clim],['Accessibilité',v.accessibilite],['Options',v.options],['Consommation',v.conso]].filter(x => x[1]).map(([label,value]) => `<div><b>${esc(label)} :</b> ${esc(value)}</div>`).join('') || '—'}</td></tr>`).join('');
+  const rows = vs.map(v => `<tr><td><b>${esc(v.ref || '—')}</b></td>
+    <td>${v.etat_tech == null ? '—' : esc(v.etat_tech) + ' %'}</td><td>${v.etat_int == null ? '—' : esc(v.etat_int) + ' %'}</td><td>${v.statut ? `<span class="badge ${sCls[v.statut] || ''}">${esc(v.statut)}</span>${v.retour ? ` <small style="color:var(--muted)">retour le ${fmtDate(v.retour)}</small>` : ''}` : '<span style="color:var(--muted)">—</span>'}</td></tr>`).join('');
   const tar = t ? `<div class="tbl-w"><table class="tbl"><thead><tr><th>Durée</th><th>Standard</th><th class="col-u">Ultimate</th></tr></thead><tbody>
       <tr><td>À la semaine</td><td><b>${fmt(t.s)} €</b></td><td class="col-u">Gratuit*</td></tr>
       <tr><td>Au mois</td><td><b>${fmt(t.m)} €</b></td><td class="col-u">Gratuit*</td></tr></tbody></table></div>
@@ -683,7 +683,7 @@ function pageModele(d) {
     </aside></div></div>
     <section class="sec sec--soft" style="margin-top:clamp(64px,9vw,120px)"><div class="wrap"><div class="head rv"><span class="eyebrow">Tarifs</span><h2 class="h-md">Louer ce modèle</h2></div><div class="rv">${tar}</div></div></section>
     ${rows ? `<section class="sec"><div class="wrap"><div class="head rv"><span class="eyebrow">Au parc</span><h2 class="h-md">Les ${vs.length} véhicule${vs.length > 1 ? 's' : ''} de ce modèle</h2></div>
-      <div class="tbl-w rv"><table class="tbl"><thead><tr><th>N° de parc</th><th>Mise en service</th><th>Motorisation</th><th>État technique</th><th>État intérieur</th><th>Disponibilité</th><th>Caractéristiques</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="tbl-w rv"><table class="tbl"><thead><tr><th>N° de parc</th><th>État technique</th><th>État intérieur</th><th>Disponibilité</th></tr></thead><tbody>${rows}</tbody></table></div>
       </div></section>` : ''}
     ${similar.length ? `<section class="sec sec--dark"><div class="wrap" data-rail><div class="rail-top"><div><span class="eyebrow">Dans la même catégorie</span><h2 class="h-md" style="margin-top:14px">D’autres ${esc(m.categorie)}</h2></div>
       <div class="rail-ctl"><button data-prev aria-label="Précédent">Précédent</button><button data-next aria-label="Suivant">Suivant</button></div></div>
