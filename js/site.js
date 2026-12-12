@@ -34,6 +34,13 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const httpUrl = value => { try { const u = new URL(String(value || '')); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; } };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const fmt = n => Number(n).toLocaleString('fr-FR');
+// Feedback visuel ponctuel : ne masque jamais le résultat et respecte les préférences système.
+function feedback(el) {
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches || !el.animate) return;
+  el.getAnimations().filter(a => a.id === 'interaction-feedback').forEach(a => a.cancel());
+  const animation = el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.035)' }, { transform: 'scale(1)' }], { duration: 230, easing: 'ease-out' });
+  animation.id = 'interaction-feedback';
+}
 const page = (document.body.dataset.page || '');
 const CATS = ['Minibus', 'Midibus', 'Standards', 'Articulés', 'BHNS', 'LE & Cars'];
 
@@ -428,7 +435,7 @@ function pageArticles(s) {
   const cats = Array.from(new Set(list.map(a => a.categorie || 'Actualité')));
   let active = 'Tout';
   function render(){ const rest = list.slice(1).filter(a => active === 'Tout' || (a.categorie || 'Actualité') === active); g.innerHTML = rest.length ? rest.map(artCard).join('') : '<div class="empty"><b>Aucun article dans cette catégorie</b>Choisissez une autre catégorie.</div>'; observeReveal(g); }
-  if (toolbar) { toolbar.hidden = false; toolbar.innerHTML = ['Tout'].concat(cats).map(c => `<button class="chip${c === active ? ' on' : ''}" type="button">${esc(c)}</button>`).join(''); toolbar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; active = b.textContent; $$('button', toolbar).forEach(x => x.classList.toggle('on', x === b)); render(); }); }
+  if (toolbar) { toolbar.hidden = false; toolbar.innerHTML = ['Tout'].concat(cats).map(c => `<button class="chip${c === active ? ' on' : ''}" type="button" aria-pressed="${c === active}">${esc(c)}</button>`).join(''); toolbar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (active === b.textContent) return; active = b.textContent; $$('button', toolbar).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); render(); feedback(b); }); }
   render();
 }
 
@@ -470,7 +477,7 @@ function stagger() {
 function countUp(el) {
   const target = Number(el.dataset.count || 0), suf = el.dataset.suffix || '';
   if (REDUCE || !target) { el.textContent = fmt(target) + suf; return; }
-  const t0 = performance.now(), dur = 1900;
+  const t0 = performance.now(), dur = 450;
   const step = t => {
     const p = clamp((t - t0) / dur, 0, 1), e = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
     el.textContent = fmt(Math.round(target * e)) + suf;
@@ -542,7 +549,7 @@ function frame() {
 function rails() {
   $$('[data-rail]').forEach(w => {
     const rail = $('.rail', w);
-    const go = d => rail.scrollBy({ left: d * Math.min(420, rail.clientWidth * .8), behavior: 'smooth' });
+    const go = d => rail.scrollBy({ left: d * Math.min(420, rail.clientWidth * .8), behavior: REDUCE ? 'auto' : 'smooth' });
     const p = $('[data-prev]', w), n = $('[data-next]', w);
     if (p) p.addEventListener('click', () => go(-1));
     if (n) n.addEventListener('click', () => go(1));
@@ -602,13 +609,13 @@ function pageParc(d) {
   const S = { cat: new URLSearchParams(location.search).get('cat') || 'Tous', q: '', moteur: '', dispo: false, sort: 'cat' };
   if (S.cat !== 'Tous' && !CATS.includes(S.cat)) S.cat = 'Tous';
   const cnt = c => d.models.filter(m => c === 'Tous' || m.categorie === c).reduce((n, m) => n + m.quantite, 0);
-  $('#chips').innerHTML = ['Tous'].concat(CATS).filter(c => c === 'Tous' || cnt(c) > 0).map(c => `<button class="chip" data-c="${esc(c)}">${esc(c)} <em>${cnt(c)}</em></button>`).join('');
+  $('#chips').innerHTML = ['Tous'].concat(CATS).filter(c => c === 'Tous' || cnt(c) > 0).map(c => `<button class="chip" type="button" data-c="${esc(c)}" aria-pressed="${c === S.cat}">${esc(c)} <em>${cnt(c)}</em></button>`).join('');
   const motors = Array.from(new Set(d.models.flatMap(m => m.moteurs || []))).sort();
   $('#f-moteur').innerHTML = '<option value="">Toutes motorisations</option>' + motors.map(x => `<option>${esc(x)}</option>`).join('');
   if (!d.models.some(m => m.suivis > 0)) $('#f-dispo').style.display = 'none';
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   function render() {
-    $$('.chip').forEach(c => c.classList.toggle('on', c.dataset.c === S.cat));
+    $$('.chip', $('#chips')).forEach(c => { const selected = c.dataset.c === S.cat; c.classList.toggle('on', selected); c.setAttribute('aria-pressed', String(selected)); });
     let l = d.models.filter(m => (S.cat === 'Tous' || m.categorie === S.cat) && (!S.moteur || (m.moteurs || []).includes(S.moteur)) && (!S.dispo || m.disponibles > 0) &&
       (!S.q || norm(m.marque + ' ' + m.modele + ' ' + m.categorie).includes(norm(S.q))));
     const by = {
@@ -618,15 +625,16 @@ function pageParc(d) {
       recent: (a, b) => (Object.keys(b.annees || {}).sort().pop() || 0) - (Object.keys(a.annees || {}).sort().pop() || 0)
     };
     l.sort(by[S.sort]);
-    $('#count').textContent = `${l.length} modèle${l.length > 1 ? 's' : ''} · ${l.reduce((n, m) => n + m.quantite, 0)} véhicules`;
+    const vehicleCount = l.reduce((n, m) => n + m.quantite, 0);
+    $('#count').textContent = `${l.length} modèle${l.length > 1 ? 's' : ''} · ${vehicleCount} véhicule${vehicleCount > 1 ? 's' : ''}`;
     grid.innerHTML = l.length ? l.map((m, i) => cardHTML(m, d, i)).join('') : '<div class="empty"><b>Aucun modèle ne correspond</b>Essayez d’élargir vos filtres.</div>';
     const u = new URL(location.href); S.cat === 'Tous' ? u.searchParams.delete('cat') : u.searchParams.set('cat', S.cat); history.replaceState(null, '', u);
   }
-  $('#chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { S.cat = b.dataset.c; render(); } });
+  $('#chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && S.cat !== b.dataset.c) { S.cat = b.dataset.c; render(); feedback(b); feedback($('#count')); } });
   $('#f-q').addEventListener('input', e => { S.q = e.target.value; render(); });
   $('#f-moteur').addEventListener('change', e => { S.moteur = e.target.value; render(); });
   $('#f-sort').addEventListener('change', e => { S.sort = e.target.value; render(); });
-  $('#f-dispo').addEventListener('click', e => { S.dispo = !S.dispo; e.currentTarget.classList.toggle('on', S.dispo); render(); });
+  $('#f-dispo').addEventListener('click', e => { S.dispo = !S.dispo; e.currentTarget.classList.toggle('on', S.dispo); e.currentTarget.setAttribute('aria-pressed', String(S.dispo)); render(); feedback(e.currentTarget); feedback($('#count')); });
   render();
 }
 

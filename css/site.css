@@ -683,3 +683,14 @@ html[data-theme=dark] #btn-theme .t-sun,html:not([data-theme=dark]) #btn-theme .
 @media(max-width:700px){.brand-logo-frame{width:44px;height:44px}.brand .brand-logo,.hdr.scrolled .brand-logo{width:76px;height:58px}.poles{grid-template-columns:1fr}.pole{min-height:220px}.svc{grid-template-columns:1fr}.svc>div:nth-child(even){padding-left:0}}
 .brand-logo-frame{position:relative}
 .brand .brand-logo,.hdr.scrolled .brand-logo,.ftr .brand-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+
+/* Retours d'interaction : rapides, lisibles et sans mouvement continu. */
+html,body{overscroll-behavior-y:auto}
+.chip,.switch{min-height:44px}
+.chip:focus-visible,.switch:focus-visible,.hdr-btn:focus-visible,.rail-ctl button:focus-visible{outline:3px solid var(--gold-2);outline-offset:3px}
+.count{transform-origin:left center}
+.mcard.fadein{animation:interaction-enter .24s ease-out both;animation-delay:0ms}
+.sres a,.sres .none{animation:interaction-enter .2s ease-out both}
+@keyframes interaction-enter{from{opacity:.7;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media (max-width:700px){.fctl{gap:10px}.fctl input,.fctl select,.fctl .switch{min-height:44px}.rail-ctl button{min-width:48px;min-height:48px}}
+@media (prefers-reduced-motion:reduce){.mcard.fadein,.sres a,.sres .none{animation:none}}
