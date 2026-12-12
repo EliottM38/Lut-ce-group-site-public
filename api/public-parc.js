@@ -109,7 +109,18 @@ export default async function handler(req, res) {
 
   const ordre = Array.isArray(cfg.parc_ordre) ? cfg.parc_ordre.filter(x => typeof x === 'string').slice(0, 10000) : [];
   const positions = new Map(ordre.map((id, i) => [id, i]));
-  if (ordre.length) vehicles.sort((a,b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity) || String(a.ref).localeCompare(String(b.ref), 'fr', {numeric:true}));
+  const byRef = (a,b) => String(a.ref).localeCompare(String(b.ref), 'fr', {numeric:true});
+  if (ordre.length) {
+    const ranked = vehicles.filter(v => positions.has(v.id)).sort((a,b) => positions.get(a.id)-positions.get(b.id));
+    const added = vehicles.filter(v => !positions.has(v.id)).sort(byRef);
+    for (const v of added) {
+      const same = ranked.map((item,i) => item.cle === v.cle ? i : -1).filter(i => i >= 0);
+      if (!same.length) { ranked.push(v); continue; }
+      const before = same.find(i => byRef(v, ranked[i]) < 0);
+      ranked.splice(before === undefined ? same[same.length-1]+1 : before, 0, v);
+    }
+    vehicles = ranked;
+  } else vehicles.sort(byRef);
 
   // 5) Modèles agrégés (catalogue)
   const models = new Map();
