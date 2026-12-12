@@ -55,7 +55,7 @@ export default async function handler(req, res) {
       const d = c.site_discord;
       if (d && /^\d{5,25}$/.test(String(d.id || ''))) out.discord = { id: String(d.id), theme: d.theme === 'light' ? 'light' : 'dark' };
       const rg = c.site_reglement;
-      if (rg && (rg.version || rg.introduction)) out.reglement = { version: str(rg.version, 40), introduction: str(rg.introduction, 240) };
+      if (rg && (rg.version || rg.introduction || rg.sections)) out.reglement = { version: str(rg.version, 40), introduction: str(rg.introduction, 240), sections: Object.fromEntries(Object.entries(rg.sections || {}).filter(([k,v]) => /^(?:[a-m]|b1)$/.test(k) && typeof v === 'string').map(([k,v]) => [k,str(v,10000)])) };
       const brand = c.site_brand;
       if (brand) out.brand = { name: str(brand.name, 80), slogan: str(brand.slogan, 100), logo: url(brand.logo), cta: str(brand.cta, 50) };
       const theme = c.site_theme;

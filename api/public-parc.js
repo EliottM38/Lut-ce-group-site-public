@@ -90,7 +90,7 @@ export default async function handler(req, res) {
   const photos = {}, photoCredits = {};
   for (const p of photoRows) {
     if (!p.cle || !p.storage_path || !photoBase) continue;
-    const url = photoBase + p.storage_path.split('/').map(encodeURIComponent).join('/');
+    const url = /^https?:\/\//i.test(p.storage_path) ? p.storage_path : photoBase + p.storage_path.split('/').map(encodeURIComponent).join('/');
     (photos[p.cle] = photos[p.cle] || []).push(url);
     if (p.credit) photoCredits[url] = String(p.credit).slice(0,200);
   }
@@ -100,7 +100,7 @@ export default async function handler(req, res) {
   let vehicles = [];
   if (!dbH) return res.status(503).json({ error: 'Catalogue indisponible' });
   try {
-    const rows = await getJSON(dbBase + 'parc_vehicules?select=ref,marque,modele,categorie,moteur,annee,places,portes,clim,accessibilite,options,conso,statut,retour&publie=eq.true&order=ref.asc', dbH);
+    const rows = await getJSON(dbBase + 'parc_vehicules?select=ref,marque,modele,categorie,moteur,annee,places,portes,clim,accessibilite,options,conso,statut,retour,etat_tech,etat_int&publie=eq.true&order=ref.asc', dbH);
     vehicles = rows.map(v => ({ ...v, cle: cleOf(v.marque, v.modele) }));
     sources.manual = true;
   } catch (e) {
@@ -156,8 +156,7 @@ export default async function handler(req, res) {
     vehicles: vehicles.map(v => ({
       ref: v.ref, cle: v.cle, categorie: v.categorie, marque: v.marque, modele: v.modele,
       moteur: v.moteur, annee: v.annee, statut: v.statut, retour: v.retour,
-      // Les données d'état technique et kilométrage restent utilisées en
-      // interne, mais ne sont pas exposées aux visiteurs du site public.
+      etat_tech: v.etat_tech, etat_int: v.etat_int, places: v.places, portes: v.portes, clim: v.clim, accessibilite: v.accessibilite, options: v.options, conso: v.conso,
     })),
     tarifs: buildTarifs(tarifRows),
     site_images: siteImages,

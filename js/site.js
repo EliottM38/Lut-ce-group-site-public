@@ -170,7 +170,7 @@ const PAGES = [
   ['pole-location.html', 'Pôle Location', 'location bus tarifs semaine mois contrat durée'],
   ['pole-location.html#tarifs', 'Tarifs de location', 'prix minibus midibus standard articulé car semaine mois'],
   ['pole-location.html#sal', 'Service Après Location (S.A.L)', 'panne immobilisation contrôle technique ct remplacement'],
-  ['parc.html', 'Notre parc', 'catalogue véhicules bus modèles disponibilité état kilométrage'],
+  ['parc.html', 'Notre parc', 'catalogue véhicules bus modèles disponibilité état'],
   ['pole-exploitation.html', 'Pôle Exploitation', 'intérimaires mécaniciens conducteurs ateliers'],
   ['pole-exploitation.html#ateliers', 'Ateliers de l’Alliance', 'panne options véhicule de remplacement révision'],
   ['pole-financement.html', 'Pôle Financement', 'contrôle technique révision fco rénovation crédit banque'],
@@ -352,6 +352,11 @@ function applyReglement(s) {
   const intro = $('[data-reglement-intro]');
   if (intro && rg.introduction) intro.textContent = rg.introduction;
   if (rg.version) $$('[data-reglement-version]').forEach(el => { el.textContent = rg.version; });
+  if (here === 'reglement.html' && rg.sections) Object.entries(rg.sections).forEach(([id, value]) => {
+    if (!/^(?:[a-m]|b1)$/.test(id) || typeof value !== 'string') return;
+    const list = document.querySelector('#' + id + ' ul.rules');
+    if (list) list.innerHTML = value.split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(x => '<li>' + esc(x) + '</li>').join('');
+  });
 }
 
 function applyStudioSettings(s) {
@@ -364,7 +369,7 @@ function applyStudioSettings(s) {
     if (accent) root.style.setProperty('--accent', accent);
   }
   const b = s.brand || {};
-  if (b.name) $$(' .brand > span, .brand span').forEach(el => { if (el.parentElement && el.parentElement.classList.contains('brand')) el.firstChild.textContent = b.name; });
+  if (b.name) $$('.brand > span:last-child').forEach(el => { el.textContent = b.name; });
   if (b.slogan) $$('.brand small').forEach(el => { el.textContent = b.slogan; });
   if (b.logo) $$('img[data-logo]').forEach(el => { el.src = httpUrl(b.logo) || el.src; });
   if (b.cta) $$('.hdr-cta').forEach(el => { el.textContent = b.cta; });
@@ -663,7 +668,7 @@ function pageModele(d) {
     .filter(x => x[1]).map(x => `<div><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('');
   const sCls = { 'Disponible': 's-disp', 'En préparation': 's-prep', 'Aux ateliers': 's-atel', 'En location': 's-loc' };
   const rows = vs.sort((a, b) => String(a.ref).localeCompare(String(b.ref), 'fr', { numeric: true })).map(v => `<tr><td><b>${esc(v.ref || '—')}</b></td><td>${esc(v.annee || '—')}</td><td>${esc(v.moteur || '—')}</td>
-    <td>${v.statut ? `<span class="badge ${sCls[v.statut] || ''}">${esc(v.statut)}</span>${v.retour ? ` <small style="color:var(--muted)">retour le ${fmtDate(v.retour)}</small>` : ''}` : '<span style="color:var(--muted)">—</span>'}</td></tr>`).join('');
+    <td>${v.etat_tech == null ? '—' : esc(v.etat_tech) + ' %'}</td><td>${v.etat_int == null ? '—' : esc(v.etat_int) + ' %'}</td><td>${v.statut ? `<span class="badge ${sCls[v.statut] || ''}">${esc(v.statut)}</span>${v.retour ? ` <small style="color:var(--muted)">retour le ${fmtDate(v.retour)}</small>` : ''}` : '<span style="color:var(--muted)">—</span>'}</td><td>${[['Places',v.places],['Portes',v.portes],['Climatisation',v.clim],['Accessibilité',v.accessibilite],['Options',v.options],['Consommation',v.conso]].filter(x => x[1]).map(([label,value]) => `<div><b>${esc(label)} :</b> ${esc(value)}</div>`).join('') || '—'}</td></tr>`).join('');
   const tar = t ? `<div class="tbl-w"><table class="tbl"><thead><tr><th>Durée</th><th>Standard</th><th class="col-u">Ultimate</th></tr></thead><tbody>
       <tr><td>À la semaine</td><td><b>${fmt(t.s)} €</b></td><td class="col-u">Gratuit*</td></tr>
       <tr><td>Au mois</td><td><b>${fmt(t.m)} €</b></td><td class="col-u">Gratuit*</td></tr></tbody></table></div>
@@ -678,7 +683,7 @@ function pageModele(d) {
     </aside></div></div>
     <section class="sec sec--soft" style="margin-top:clamp(64px,9vw,120px)"><div class="wrap"><div class="head rv"><span class="eyebrow">Tarifs</span><h2 class="h-md">Louer ce modèle</h2></div><div class="rv">${tar}</div></div></section>
     ${rows ? `<section class="sec"><div class="wrap"><div class="head rv"><span class="eyebrow">Au parc</span><h2 class="h-md">Les ${vs.length} véhicule${vs.length > 1 ? 's' : ''} de ce modèle</h2></div>
-      <div class="tbl-w rv"><table class="tbl"><thead><tr><th>N° de parc</th><th>Mise en service</th><th>Motorisation</th><th>Disponibilité</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="tbl-w rv"><table class="tbl"><thead><tr><th>N° de parc</th><th>Mise en service</th><th>Motorisation</th><th>État technique</th><th>État intérieur</th><th>Disponibilité</th><th>Caractéristiques</th></tr></thead><tbody>${rows}</tbody></table></div>
       </div></section>` : ''}
     ${similar.length ? `<section class="sec sec--dark"><div class="wrap" data-rail><div class="rail-top"><div><span class="eyebrow">Dans la même catégorie</span><h2 class="h-md" style="margin-top:14px">D’autres ${esc(m.categorie)}</h2></div>
       <div class="rail-ctl"><button data-prev aria-label="Précédent">Précédent</button><button data-next aria-label="Suivant">Suivant</button></div></div>
