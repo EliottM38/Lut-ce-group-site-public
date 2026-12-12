@@ -46,21 +46,14 @@ const CATS = ['Minibus', 'Midibus', 'Standards', 'Articulés', 'BHNS', 'LE & Car
 
 /* ------------------------------------------------------------ données */
 let dataP;
+async function fetchParc() {
+  try {
+    const r = await fetch(API, { cache: 'no-store', headers: { Accept: 'application/json' } });
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; }
+}
 function loadData() {
-  if (dataP) return dataP;
-  dataP = (async () => {
-    try {
-      const c = JSON.parse(sessionStorage.getItem('lg_pub') || 'null');
-      if (c && Date.now() - c.t < 300000) return c.d;
-    } catch (e) {}
-    try {
-      const r = await fetch(API, { headers: { Accept: 'application/json' } });
-      if (!r.ok) throw new Error(r.status);
-      const d = await r.json();
-      try { sessionStorage.setItem('lg_pub', JSON.stringify({ t: Date.now(), d })); } catch (e) {}
-      return d;
-    } catch (e) { return null; }
-  })();
+  if (!dataP) dataP = fetchParc();
   return dataP;
 }
 
@@ -603,6 +596,7 @@ function pageHome(d) {
   rail.innerHTML = list.map((m, i) => cardHTML(m, d, i)).join('');
 }
 
+let updateParcOrder = null;
 function pageParc(d) {
   const grid = $('#grid'); if (!grid) return;
   const bar = $('#fbar');
@@ -635,6 +629,11 @@ function pageParc(d) {
     grid.innerHTML = l.length ? l.map((m, i) => cardHTML(m, d, i)).join('') : '<div class="empty"><b>Aucun modèle ne correspond</b>Essayez d’élargir vos filtres.</div>';
     const u = new URL(location.href); S.cat === 'Tous' ? u.searchParams.delete('cat') : u.searchParams.set('cat', S.cat); history.replaceState(null, '', u);
   }
+  updateParcOrder = fresh => {
+    const oldKeys = new Set(d.models.map(m => m.cle));
+    if (fresh.models.length !== oldKeys.size || fresh.models.some(m => !oldKeys.has(m.cle))) return;
+    d = fresh; render();
+  };
   $('#chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && S.cat !== b.dataset.c) { S.cat = b.dataset.c; render(); feedback(b); feedback($('#count')); } });
   $('#f-q').addEventListener('input', e => { S.q = e.target.value; render(); });
   $('#f-moteur').addEventListener('change', e => { S.moteur = e.target.value; render(); });
@@ -671,7 +670,7 @@ function pageModele(d) {
     ['Places', m.places], ['Portes', m.portes], ['Consommation', m.conso], ['Climatisation / ventilation', m.clim], ['Accessibilité', m.accessibilite], ['Options', m.options], ['Au parc', m.quantite + ' véhicule' + (m.quantite > 1 ? 's' : '')]]
     .filter(x => x[1]).map(x => `<div><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('');
   const sCls = { 'Disponible': 's-disp', 'En préparation': 's-prep', 'Aux ateliers': 's-atel', 'En location': 's-loc' };
-  const rows = vs.map(v => `<tr><td><b>${esc(v.ref || '—')}</b></td><td>${esc(v.annee || '—')}${yearPhotos[v.annee] && yearPhotos[v.annee].length ? ` <button type="button" class="photo-year-link" data-photo-year="${esc(v.annee)}">Voir la photo</button>` : ''}</td>
+  const rows = vs.map(v => `<tr data-ref="${esc(v.ref)}"><td><b>${esc(v.ref || '—')}</b></td><td>${esc(v.annee || '—')}${yearPhotos[v.annee] && yearPhotos[v.annee].length ? ` <button type="button" class="photo-year-link" data-photo-year="${esc(v.annee)}">Voir la photo</button>` : ''}</td>
     <td>${v.etat_tech == null ? '—' : esc(v.etat_tech) + ' %'}</td><td>${v.etat_int == null ? '—' : esc(v.etat_int) + ' %'}</td><td>${v.statut ? `<span class="badge ${sCls[v.statut] || ''}">${esc(v.statut)}</span>${v.retour ? ` <small style="color:var(--muted)">retour le ${fmtDate(v.retour)}</small>` : ''}` : '<span style="color:var(--muted)">—</span>'}</td></tr>`).join('');
   const tar = t ? `<div class="tbl-w"><table class="tbl"><thead><tr><th>Durée</th><th>Standard</th><th class="col-u">Ultimate</th></tr></thead><tbody>
       <tr><td>À la semaine</td><td><b>${fmt(t.s)} €</b></td><td class="col-u">Gratuit*</td></tr>
@@ -687,7 +686,7 @@ function pageModele(d) {
     </aside></div></div>
     <section class="sec sec--soft" style="margin-top:clamp(64px,9vw,120px)"><div class="wrap"><div class="head rv"><span class="eyebrow">Tarifs</span><h2 class="h-md">Louer ce modèle</h2></div><div class="rv">${tar}</div></div></section>
     ${rows ? `<section class="sec"><div class="wrap"><div class="head rv"><span class="eyebrow">Au parc</span><h2 class="h-md">Les ${vs.length} véhicule${vs.length > 1 ? 's' : ''} de ce modèle</h2></div>
-      <div class="tbl-w rv"><table class="tbl"><thead><tr><th>N° de parc</th><th>Mise en service</th><th>État technique</th><th>État intérieur</th><th>Disponibilité</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="tbl-w rv"><table class="tbl"><thead><tr><th>N° de parc</th><th>Mise en service</th><th>État technique</th><th>État intérieur</th><th>Disponibilité</th></tr></thead><tbody id="vehicle-rows">${rows}</tbody></table></div>
       </div></section>` : ''}
     ${similar.length ? `<section class="sec sec--dark"><div class="wrap" data-rail><div class="rail-top"><div><span class="eyebrow">Dans la même catégorie</span><h2 class="h-md" style="margin-top:14px">D’autres ${esc(m.categorie)}</h2></div>
       <div class="rail-ctl"><button data-prev aria-label="Précédent">Précédent</button><button data-next aria-label="Suivant">Suivant</button></div></div>
@@ -714,6 +713,35 @@ function pageTarifs(d) {
   body.innerHTML = d.tarifs.map(t => `<tr><td><b>${esc(t.label)}</b>${t.note ? `<br><small style="color:var(--muted)">${esc(t.note)}</small>` : ''}</td><td>${fmt(t.s)} €</td><td>${fmt(t.m)} €</td></tr>`).join('');
 }
 
+// Une page restée ouverte vérifie les changements d'ordre sans interrompre les filtres.
+function watchParcOrder(initial) {
+  if (!initial || !['home', 'parc', 'modele'].includes(page)) return;
+  const signature = d => JSON.stringify([d.ordre_personnalise, (d.models || []).map(m => m.cle), (d.vehicles || []).map(v => v.ref)]);
+  let last = signature(initial), busy = false, lastCheck = 0;
+  async function check() {
+    if (document.hidden || busy || Date.now() - lastCheck < 3000) return;
+    busy = true; lastCheck = Date.now();
+    try {
+      const fresh = await fetchParc();
+      if (!fresh || !Array.isArray(fresh.models) || !Array.isArray(fresh.vehicles)) return;
+      const next = signature(fresh); if (next === last) return;
+      if (page === 'home') pageHome(fresh);
+      if (page === 'parc' && updateParcOrder) updateParcOrder(fresh);
+      if (page === 'modele') {
+        const body = $('#vehicle-rows');
+        if (body) {
+          const rows = new Map($$('tr[data-ref]', body).map(row => [row.dataset.ref, row]));
+          for (const v of fresh.vehicles) if (rows.has(v.ref)) body.appendChild(rows.get(v.ref));
+        }
+      }
+      last = next;
+    } finally { busy = false; }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  window.addEventListener('focus', check);
+  setInterval(check, 20000);
+}
+
 /* ------------------------------------------------------------ démarrage */
 function init() {
   ensureFavicon();
@@ -734,6 +762,7 @@ function init() {
     if (page === 'parc') pageParc(d);
     if (page === 'modele') pageModele(d);
     if (page === 'location') pageTarifs(d);
+    watchParcOrder(d);
     const jn = $('.join [data-link]');
     if (jn && !jn.classList.contains('ok')) { const n = $('.join .note'); if (n) n.textContent = 'Le lien de demande n’est pas encore disponible. Rendez-vous sur Transport Manager pour faire votre demande d’adhésion.'; }
     observeReveal(); observeCounters(); onScroll();
