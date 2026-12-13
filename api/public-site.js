@@ -16,7 +16,7 @@ function articleOut(a, full) {
   const o = {
     slug: str(a.slug, 120), titre: str(a.titre, 200), resume: str(a.resume, 400),
     image: url(a.image_url), image_credit: str(a.image_credit, 200), date: str(a.publie_le || a.created_at, 40), auteur: str(a.auteur, 80),
-    categorie: str(a.categorie, 60)
+    categorie: str(a.categorie, 240)
   };
   if (full) o.contenu = str(a.contenu, 60000);
   return o;

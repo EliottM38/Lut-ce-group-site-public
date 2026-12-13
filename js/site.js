@@ -403,11 +403,13 @@ function showPopup(s) {
   }, 1200);
 }
 
+function articleTags(a) { const tags=String(a.categorie||'').split(',').map(t=>t.trim()).filter(Boolean); return tags.length ? [...new Set(tags)] : ['Actualité']; }
+function tagsHTML(a) { return articleTags(a).map(tag=>`<span class="chip-k">${esc(tag)}</span>`).join(' '); }
 function artCard(a, i) {
   const image = httpUrl(a.image);
   return `<a class="acard rv" style="--d:${(i % 3) * 80}ms" href="${BASE}article.html?s=${encodeURIComponent(a.slug)}">
     <div class="acard-img${image ? '' : ' noimg'}"${image ? ` style="background-image:url('${esc(image)}')"` : ''}>${image && a.image_credit ? `<span class="image-credit">Photo : ${esc(a.image_credit)}</span>` : ''}</div>
-    <div class="acard-b"><span class="chip-k">${esc(a.categorie || 'Actualité')}</span><h3>${esc(a.titre)}</h3>
+    <div class="acard-b">${tagsHTML(a)}<h3>${esc(a.titre)}</h3>
       <p>${esc(a.resume)}</p><small>${esc(fmtDay(a.date))}${a.auteur ? ', ' + esc(a.auteur) : ''}</small></div></a>`;
 }
 
@@ -429,10 +431,10 @@ function pageArticles(s) {
   if (!list.length) { g.innerHTML = `<div class="empty"><b>Aucun article pour le moment</b>Les actualités de l’alliance apparaîtront ici.</div>`; return; }
   const featured = list[0], feature = $('#news-feature'), toolbar = $('#news-toolbar');
   const image = httpUrl(featured.image);
-  if (feature) feature.innerHTML = `<a class="news-feature rv" href="${BASE}article.html?s=${encodeURIComponent(featured.slug)}"><div class="news-feature-img${image ? '' : ' noimg'}"${image ? ` style="background-image:url('${esc(image)}')"` : ''}>${image && featured.image_credit ? `<span class="image-credit">Photo : ${esc(featured.image_credit)}</span>` : ''}</div><div><span class="chip-k">À la une · ${esc(featured.categorie || 'Actualité')}</span><h2>${esc(featured.titre)}</h2><p>${esc(featured.resume)}</p><small>${esc(fmtDay(featured.date))}${featured.auteur ? ', ' + esc(featured.auteur) : ''}</small><b class="news-read">Lire l’article </b></div></a>`;
-  const cats = Array.from(new Set(list.map(a => a.categorie || 'Actualité')));
+  if (feature) feature.innerHTML = `<a class="news-feature rv" href="${BASE}article.html?s=${encodeURIComponent(featured.slug)}"><div class="news-feature-img${image ? '' : ' noimg'}"${image ? ` style="background-image:url('${esc(image)}')"` : ''}>${image && featured.image_credit ? `<span class="image-credit">Photo : ${esc(featured.image_credit)}</span>` : ''}</div><div><span class="chip-k">À la une</span> ${tagsHTML(featured)}<h2>${esc(featured.titre)}</h2><p>${esc(featured.resume)}</p><small>${esc(fmtDay(featured.date))}${featured.auteur ? ', ' + esc(featured.auteur) : ''}</small><b class="news-read">Lire l’article </b></div></a>`;
+  const cats = Array.from(new Set(list.flatMap(articleTags)));
   let active = 'Tout';
-  function render(){ const rest = list.slice(1).filter(a => active === 'Tout' || (a.categorie || 'Actualité') === active); g.innerHTML = rest.length ? rest.map(artCard).join('') : '<div class="empty"><b>Aucun article dans cette catégorie</b>Choisissez une autre catégorie.</div>'; observeReveal(g); }
+  function render(){ if (feature) feature.hidden = active !== 'Tout'; const rest = (active === 'Tout' ? list.slice(1) : list.filter(a => articleTags(a).includes(active))); g.innerHTML = rest.length ? rest.map(artCard).join('') : '<div class="empty"><b>Aucun article dans cette catégorie</b>Choisissez une autre catégorie.</div>'; observeReveal(g); }
   if (toolbar) { toolbar.hidden = false; toolbar.innerHTML = ['Tout'].concat(cats).map(c => `<button class="chip${c === active ? ' on' : ''}" type="button" aria-pressed="${c === active}">${esc(c)}</button>`).join(''); toolbar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (active === b.textContent) return; active = b.textContent; $$('button', toolbar).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); render(); feedback(b); }); }
   render();
 }
@@ -456,6 +458,7 @@ async function pageArticle() {
   }
   document.title = a.titre + ' — Lutèce Group';
   t.textContent = a.titre;
+  const tags = $('#art-tags'); if (tags) tags.innerHTML = tagsHTML(a);
   $('#art-meta').textContent = fmtDay(a.date) + (a.auteur ? ', ' + a.auteur : '');
   const image = httpUrl(a.image);
   if (image) { const im = $('#art-img'); im.style.backgroundImage = `url("${image}")`; im.hidden = false; if (a.image_credit) { const credit = document.createElement('span'); credit.className = 'image-credit'; credit.textContent = 'Photo : ' + a.image_credit; im.appendChild(credit); } }
@@ -667,7 +670,7 @@ function pageModele(d) {
   const credit = photos[0] && d.photo_credits && d.photo_credits[photos[0]];
   const thumbs = photos.length > 1 ? `<div class="gal-thumbs">${photos.map((p, i) => `<button type="button" class="${i ? '' : 'on'}" data-i="${i}" aria-label="Photo ${i + 1}${entries[i].year ? ' – année ' + esc(entries[i].year) : ' – modèle'}" title="${entries[i].year ? 'Année ' + esc(entries[i].year) : 'Photo du modèle'}"><img src="${esc(p)}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
   const kv = [['Catégorie', m.categorie], ['Constructeur', m.marque], ['Motorisation', (m.moteurs || []).join(', ')], ['Mise en service', yearsOf(m)],
-    ['Places', m.places], ['Portes', m.portes], ['Consommation', m.conso], ['Climatisation / ventilation', m.clim], ['Accessibilité', m.accessibilite], ['Options', m.options], ['Au parc', m.quantite + ' véhicule' + (m.quantite > 1 ? 's' : '')]]
+    ['Places', m.places], ['Portes', m.portes], ['Consommation', m.conso], ['Au parc', m.quantite + ' véhicule' + (m.quantite > 1 ? 's' : '')]]
     .filter(x => x[1]).map(x => `<div><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('');
   const sCls = { 'Disponible': 's-disp', 'En préparation': 's-prep', 'Aux ateliers': 's-atel', 'En location': 's-loc' };
   const rows = vs.map(v => `<tr data-ref="${esc(v.ref)}"><td><b>${esc(v.ref || '—')}</b></td><td>${esc(v.annee || '—')}${yearPhotos[v.annee] && yearPhotos[v.annee].length ? ` <button type="button" class="photo-year-link" data-photo-year="${esc(v.annee)}">Voir la photo</button>` : ''}</td>
@@ -678,12 +681,24 @@ function pageModele(d) {
       <p class="note">*Forfait Ultimate : gratuité totale dans la limite de 25 véhicules au total.${t.note ? ' ' + esc(t.note) + '.' : ''}</p>`
     : `<div class="callout"><b>Tarif sur demande</b>Ce type de véhicule n’a pas de tarif de location publié. Faites votre demande de location, nous vous répondrons.</div>`;
   const similar = d.models.filter(x => x.categorie === m.categorie && x.cle !== m.cle).slice(0, 8);
+  // Une valeur absente est inconnue : elle ne signifie pas « sans équipement ».
+  const equipmentNorm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const equipmentValue = key => {
+    const values=[...new Set(vs.map(v=>String(v[key]||'').trim()).filter(Boolean))];
+    if(!values.length)return 'Non renseigné';
+    return (values.length>1 || vs.some(v=>!String(v[key]||'').trim()) ? 'Selon le véhicule : ' : '') + values.join(' / ').replaceAll('_',' ');
+  };
+  const optionGroups=[['Options d’atelier', [['priorite feux','Priorité aux feux'],['boutons self service','Boutons self-service'],['boutons arret supplementaires','Boutons d’arrêt supplémentaires'],['videosurveillance','Vidéoprotection'],['ead','Éthylotest anti-démarrage'],['radio fm','Radio FM'],['wifi','Wi-Fi'],['ports usb','Ports USB'],['baies basses','Baies basses'],['vitres anti agression','Vitres anti-agression'],['vitres teintees','Vitres teintées'],['precablage self service','Précâblage self-service'],['pavillon lumibus','Pavillon Lumibus'],['rack bagages','Rack à bagages']]],['Information voyageurs', [['bandeau lumineux','Bandeau lumineux'],['ecran tft','Écran TFT'],['haut parleurs','Haut-parleurs'],['pupitre conducteur','Pupitre conducteur'],['telephone radio','Téléphone radio']]]];
+  const optionSummary=(key)=>{const values=vs.map(v=>String(v.options||'').split(',').map(equipmentNorm));const yes=values.filter(parts=>parts.includes(key)||parts.includes('avec '+key)).length;const no=values.filter(parts=>parts.includes('sans '+key)).length;if(yes===vs.length)return 'Avec';if(no===vs.length)return 'Sans';if(yes||no)return [yes?yes+' avec':'',no?no+' sans':'',vs.length-yes-no?'autres non renseignés':''].filter(Boolean).join(' · ');return 'Non renseigné';};
+  const factory=[['Climatisation / ventilation',equipmentValue('clim')],['Accessibilité',equipmentValue('accessibilite')],['Portes',equipmentValue('portes')]];
+  const equipment = `<div class="equipment-item"><h3>Équipements d’usine</h3>${factory.map(([label,value])=>`<div class="equipment-row"><span>${esc(label)}</span><b>${esc(value)}</b></div>`).join('')}</div>` + optionGroups.map(([heading,items])=>`<div class="equipment-item"><h3>${esc(heading)}</h3>${items.map(([key,label])=>`<div class="equipment-row"><span>${esc(label)}</span><b>${esc(optionSummary(key))}</b></div>`).join('')}</div>`).join('');
   out.innerHTML = `<div class="wrap"><div class="fiche">
     <div class="rv"><div class="gal-main" id="gal">${gal}</div><p class="photo-credit" id="photo-credit" ${credit ? '' : 'hidden'}>${credit ? 'Photo : ' + esc(credit) : ''}</p>${thumbs}</div>
     <aside class="fiche-side rv" style="--d:120ms"><span class="eyebrow">${esc(m.categorie)}</span><h1>${esc(m.modele)}</h1><div class="lead" style="font-size:19px">${esc(m.marque)}</div>
       <div class="kv">${kv}</div>
       <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-dark" data-link="demande_location" href="#"><i class="fa-solid fa-file-signature"></i> Demander la location</a><a class="btn btn-line" href="${BASE}pole-location.html#tarifs">Conditions de location</a></div>
     </aside></div></div>
+    ${equipment ? `<section class="sec sec--soft"><div class="wrap"><div class="head"><h2 class="h-md">Équipements et options</h2><p>Les équipements peuvent varier d’un véhicule à l’autre.</p></div><div class="equipment-grid">${equipment}</div></div></section>` : ''}
     <section class="sec sec--soft" style="margin-top:clamp(64px,9vw,120px)"><div class="wrap"><div class="head rv"><span class="eyebrow">Tarifs</span><h2 class="h-md">Louer ce modèle</h2></div><div class="rv">${tar}</div></div></section>
     ${rows ? `<section class="sec"><div class="wrap"><div class="head rv"><span class="eyebrow">Au parc</span><h2 class="h-md">Les ${vs.length} véhicule${vs.length > 1 ? 's' : ''} de ce modèle</h2></div>
       <div class="tbl-w rv"><table class="tbl"><thead><tr><th>N° de parc</th><th>Mise en service</th><th>État technique</th><th>État intérieur</th><th>Disponibilité</th></tr></thead><tbody id="vehicle-rows">${rows}</tbody></table></div>
