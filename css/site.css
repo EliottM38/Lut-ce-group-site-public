@@ -698,3 +698,8 @@ html,body{overscroll-behavior-y:auto}
 @media (max-width:700px){.fctl{gap:10px}.fctl input,.fctl select,.fctl .switch{min-height:44px}.rail-ctl button{min-width:48px;min-height:48px}}
 @media (prefers-reduced-motion:reduce){.mcard.fadein,.sres a,.sres .none{animation:none}}
 .photo-year-link{font:inherit;font-size:.85em;border:0;background:transparent;color:var(--gold);text-decoration:underline;cursor:pointer;padding:6px}
+
+/* Contenu HTML des articles : styles prévisibles sans code actif. */
+#art-body img{max-width:100%;height:auto;border-radius:12px}#art-body h2,#art-body h3{margin:1.6em 0 .6em}#art-body blockquote{margin:1.5em 0;padding:12px 20px;border-left:4px solid currentColor}#art-body table{width:100%;border-collapse:collapse}#art-body th,#art-body td{padding:10px;border:1px solid rgba(0,0,0,.12)}
+
+.articles-list{display:grid;grid-template-columns:1fr;gap:14px}.articles-list .acard{display:grid;grid-template-columns:minmax(160px,260px) 1fr;align-items:stretch}.articles-list .acard-img{height:100%;min-height:180px}.articles-list .acard-b{padding:24px}@media(max-width:600px){.articles-list .acard{grid-template-columns:1fr}.articles-list .acard-img{min-height:160px}}

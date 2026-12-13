@@ -28,7 +28,8 @@ function ensureFavicon() {
 }
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const displayName = s => String(s == null ? '' : s).replace(/&#(?:0*39|x0*27);|&apos;/gi, "'");
+const esc = s => displayName(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Les URLs provenant du contenu administrable ne sont jamais interpolées sans
 // validation. Cela évite qu'une valeur mal formée casse l'attribut style ou un lien.
 const httpUrl = value => { try { const u = new URL(String(value || '')); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; } };
@@ -429,12 +430,12 @@ function pageArticles(s) {
   const g = $('#agrid'); if (!g) return;
   const list = s && s.articles || [];
   if (!list.length) { g.innerHTML = `<div class="empty"><b>Aucun article pour le moment</b>Les actualités de l’alliance apparaîtront ici.</div>`; return; }
-  const featured = list[0], feature = $('#news-feature'), toolbar = $('#news-toolbar');
-  const image = httpUrl(featured.image);
-  if (feature) feature.innerHTML = `<a class="news-feature rv" href="${BASE}article.html?s=${encodeURIComponent(featured.slug)}"><div class="news-feature-img${image ? '' : ' noimg'}"${image ? ` style="background-image:url('${esc(image)}')"` : ''}>${image && featured.image_credit ? `<span class="image-credit">Photo : ${esc(featured.image_credit)}</span>` : ''}</div><div><span class="chip-k">À la une</span> ${tagsHTML(featured)}<h2>${esc(featured.titre)}</h2><p>${esc(featured.resume)}</p><small>${esc(fmtDay(featured.date))}${featured.auteur ? ', ' + esc(featured.auteur) : ''}</small><b class="news-read">Lire l’article </b></div></a>`;
+  const feature = $('#news-feature'), toolbar = $('#news-toolbar');
+  if(feature) feature.hidden = true;
+  g.classList.add('articles-list');
   const cats = Array.from(new Set(list.flatMap(articleTags)));
   let active = 'Tout';
-  function render(){ if (feature) feature.hidden = active !== 'Tout'; const rest = (active === 'Tout' ? list.slice(1) : list.filter(a => articleTags(a).includes(active))); g.innerHTML = rest.length ? rest.map(artCard).join('') : '<div class="empty"><b>Aucun article dans cette catégorie</b>Choisissez une autre catégorie.</div>'; observeReveal(g); }
+  function render(){ const rest = list.filter(a => active === 'Tout' || articleTags(a).includes(active)); g.innerHTML = rest.length ? rest.map(artCard).join('') : '<div class="empty"><b>Aucun article dans cette catégorie</b>Choisissez une autre catégorie.</div>'; observeReveal(g); }
   if (toolbar) { toolbar.hidden = false; toolbar.innerHTML = ['Tout'].concat(cats).map(c => `<button class="chip${c === active ? ' on' : ''}" type="button" aria-pressed="${c === active}">${esc(c)}</button>`).join(''); toolbar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (active === b.textContent) return; active = b.textContent; $$('button', toolbar).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); render(); feedback(b); }); }
   render();
 }
@@ -462,7 +463,21 @@ async function pageArticle() {
   $('#art-meta').textContent = fmtDay(a.date) + (a.auteur ? ', ' + a.auteur : '');
   const image = httpUrl(a.image);
   if (image) { const im = $('#art-img'); im.style.backgroundImage = `url("${image}")`; im.hidden = false; if (a.image_credit) { const credit = document.createElement('span'); credit.className = 'image-credit'; credit.textContent = 'Photo : ' + a.image_credit; im.appendChild(credit); } }
-  $('#art-body').innerHTML = paragraphs(a.contenu);
+  const articleBody = $('#art-body');
+  const content = String(a.contenu || '');
+  if (/^\s*</.test(content) && window.DOMPurify) {
+    DOMPurify.addHook('uponSanitizeAttribute', (_node, data) => {
+      if (data.attrName !== 'style') return;
+      const safe = new Set(['color','background-color','text-align','font-weight','font-style','font-size','text-decoration','margin','margin-top','margin-bottom','padding','border','border-radius']);
+      const probe = document.createElement('span'); probe.style.cssText = data.attrValue;
+      const rules=[]; for (const prop of Array.from(probe.style)) { const value=probe.style.getPropertyValue(prop); if (safe.has(prop) && !/[\\]|url\s*\(|var\s*\(|expression\s*\(/i.test(value)) rules.push(prop+':'+value); }
+      data.attrValue=rules.join(';'); if(!data.attrValue)data.keepAttr=false;
+    });
+    articleBody.innerHTML = DOMPurify.sanitize(content, {USE_PROFILES:{html:true}, FORBID_TAGS:['style','iframe','form','input','button','video','audio','svg','math'], ALLOW_DATA_ATTR:false});
+    DOMPurify.removeAllHooks();
+  } else {
+    articleBody.innerHTML = paragraphs(content);
+  }
 }
 
 /* ------------------------------------------------------------ animations */
@@ -653,10 +668,10 @@ function pageModele(d) {
     out.innerHTML = `<div class="empty"><b>${d ? 'Modèle introuvable' : 'Catalogue momentanément indisponible'}</b><a class="link" href="${BASE}parc.html">Retour au parc</a></div>`;
     return;
   }
-  document.title = `${m.marque} ${m.modele} — Lutèce Group`;
-  $('#crumb-name').textContent = `${m.marque} ${m.modele}`.trim();
+  document.title = displayName(`${m.marque} ${m.modele} — Lutèce Group`);
+  $('#crumb-name').textContent = displayName(`${m.marque} ${m.modele}`.trim());
   $('#crumb-cat').textContent = m.categorie; $('#crumb-cat').href = `${BASE}parc.html?cat=${encodeURIComponent(m.categorie)}`;
-  const hero = $('#fiche-hero-title'); if (hero) hero.textContent = `${m.marque} ${m.modele}`.trim();
+  const hero = $('#fiche-hero-title'); if (hero) hero.textContent = displayName(`${m.marque} ${m.modele}`.trim());
   const t = tarifOf(m.categorie, d);
   const vs = (d.vehicles || []).filter(v => v.cle === m.cle);
   const yearPhotos = m.photos_par_annee || {};
@@ -681,16 +696,19 @@ function pageModele(d) {
       <p class="note">*Forfait Ultimate : gratuité totale dans la limite de 25 véhicules au total.${t.note ? ' ' + esc(t.note) + '.' : ''}</p>`
     : `<div class="callout"><b>Tarif sur demande</b>Ce type de véhicule n’a pas de tarif de location publié. Faites votre demande de location, nous vous répondrons.</div>`;
   const similar = d.models.filter(x => x.categorie === m.categorie && x.cle !== m.cle).slice(0, 8);
-  // Une valeur absente est inconnue : elle ne signifie pas « sans équipement ».
+  // Affichage demandé : les options non renseignées sont comptées comme absentes.
   const equipmentNorm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const equipmentValue = key => {
     const values=[...new Set(vs.map(v=>String(v[key]||'').trim()).filter(Boolean))];
     if(!values.length)return 'Non renseigné';
-    return (values.length>1 || vs.some(v=>!String(v[key]||'').trim()) ? 'Selon le véhicule : ' : '') + values.join(' / ').replaceAll('_',' ');
+    return (values.length>1 || vs.some(v=>!String(v[key]||'').trim()) ? 'Selon le véhicule : ' : '') + values.join(' / ').replaceAll('_',' ').replace(/emplacement ufr/gi,'emplacement UFR').replace(/agenouillement/gi,'Agenouillement').replace(/plateforme/gi,'Plateforme');
   };
-  const optionGroups=[['Options d’atelier', [['priorite feux','Priorité aux feux'],['boutons self service','Boutons self-service'],['boutons arret supplementaires','Boutons d’arrêt supplémentaires'],['videosurveillance','Vidéoprotection'],['ead','Éthylotest anti-démarrage'],['radio fm','Radio FM'],['wifi','Wi-Fi'],['ports usb','Ports USB'],['baies basses','Baies basses'],['vitres anti agression','Vitres anti-agression'],['vitres teintees','Vitres teintées'],['precablage self service','Précâblage self-service'],['pavillon lumibus','Pavillon Lumibus'],['rack bagages','Rack à bagages']]],['Information voyageurs', [['bandeau lumineux','Bandeau lumineux'],['ecran tft','Écran TFT'],['haut parleurs','Haut-parleurs'],['pupitre conducteur','Pupitre conducteur'],['telephone radio','Téléphone radio']]]];
-  const optionSummary=(key)=>{const values=vs.map(v=>String(v.options||'').split(',').map(equipmentNorm));const yes=values.filter(parts=>parts.includes(key)||parts.includes('avec '+key)).length;const no=values.filter(parts=>parts.includes('sans '+key)).length;if(yes===vs.length)return 'Avec';if(no===vs.length)return 'Sans';if(yes||no)return [yes?yes+' avec':'',no?no+' sans':'',vs.length-yes-no?'autres non renseignés':''].filter(Boolean).join(' · ');return 'Non renseigné';};
-  const factory=[['Climatisation / ventilation',equipmentValue('clim')],['Accessibilité',equipmentValue('accessibilite')],['Portes',equipmentValue('portes')]];
+  const optionGroups=[['Options d’atelier', [['priorite feux','Priorité aux feux'],['boutons self service','Boutons self-service'],['boutons arret supplementaires','Boutons d’arrêt supplémentaires'],['videosurveillance','Vidéoprotection'],['ead','Éthylotest anti-démarrage'],['radio fm','Radio FM'],['wifi','Wi-Fi'],['ports usb','Ports USB'],['rack bagages','Rack à bagages']]],['Information voyageurs', [['bandeau lumineux','Bandeau lumineux'],['ecran tft','Écran TFT'],['haut parleurs','Haut-parleurs'],['pupitre conducteur','Pupitre conducteur'],['telephone radio','Téléphone radio']]]];
+  const optionSummary=(key)=>{const values=vs.map(v=>String(v.options||'').split(',').map(equipmentNorm));const yes=values.filter(parts=>parts.includes(key)||parts.includes('avec '+key)).length;const no=values.filter(parts=>parts.includes('sans '+key)).length;if(yes===vs.length)return 'Avec';if(no===vs.length||yes===0)return 'Sans';return yes+' avec · '+(vs.length-yes)+' sans';};
+  const accessibilityValue=key=>{const values=vs.map(v=>equipmentNorm(v.accessibilite));const found=values.filter(v=>v.split(',').map(x=>x.trim()).some(x=>x.includes(key))).length;return found===vs.length?'Avec':found?found+' avec · '+(vs.length-found)+' sans':'Sans';};
+  const platformValues=[...new Set(vs.flatMap(v=>String(v.accessibilite||'').split(',')).map(equipmentNorm).filter(v=>v.includes('plateforme')))];
+  const platformText=platformValues.length ? platformValues.map(v=>v.includes('sans plateforme')||v.includes('plateforme sans')?'Sans':v.includes('electrique')?'Électrique':v.includes('manuelle')?'Manuelle':'Présente, type non précisé').filter((v,i,a)=>a.indexOf(v)===i).join(' / ') : 'Sans';
+  const factory=[['Climatisation / ventilation',equipmentValue('clim')], ...(m.categorie==='LE & Cars'?[]:[['Agenouillement',accessibilityValue('agenouillement')],['Emplacement UFR',accessibilityValue('emplacement ufr')]]), ['Plateforme d’accès',platformText],['Portes',equipmentValue('portes')], ...[['baies basses','Baies basses'],['vitres anti agression','Vitres anti-agression'],['vitres teintees','Vitres teintées'],['precablage self service','Précâblage self-service'],['pavillon lumibus','Pavillon Lumibus']].map(([key,label])=>[label,optionSummary(key)])];
   const equipment = `<div class="equipment-item"><h3>Équipements d’usine</h3>${factory.map(([label,value])=>`<div class="equipment-row"><span>${esc(label)}</span><b>${esc(value)}</b></div>`).join('')}</div>` + optionGroups.map(([heading,items])=>`<div class="equipment-item"><h3>${esc(heading)}</h3>${items.map(([key,label])=>`<div class="equipment-row"><span>${esc(label)}</span><b>${esc(optionSummary(key))}</b></div>`).join('')}</div>`).join('');
   out.innerHTML = `<div class="wrap"><div class="fiche">
     <div class="rv"><div class="gal-main" id="gal">${gal}</div><p class="photo-credit" id="photo-credit" ${credit ? '' : 'hidden'}>${credit ? 'Photo : ' + esc(credit) : ''}</p>${thumbs}</div>
