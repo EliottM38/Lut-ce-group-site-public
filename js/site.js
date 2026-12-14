@@ -663,7 +663,7 @@ function pageParc(d) {
 function pageModele(d) {
   const out = $('#fiche'); if (!out) return;
   const key = new URLSearchParams(location.search).get('m') || '';
-  const m = d && d.models ? d.models.find(x => x.cle === key) : null;
+  const m = d && d.models ? d.models.find(x => x.cle === key) || d.models.find(x => x.cle_photo === key) : null;
   if (!m) {
     out.innerHTML = `<div class="empty"><b>${d ? 'Modèle introuvable' : 'Catalogue momentanément indisponible'}</b><a class="link" href="${BASE}parc.html">Retour au parc</a></div>`;
     return;
@@ -714,7 +714,7 @@ function pageModele(d) {
     <div class="rv"><div class="gal-main" id="gal">${gal}</div><p class="photo-credit" id="photo-credit" ${credit ? '' : 'hidden'}>${credit ? 'Photo : ' + esc(credit) : ''}</p>${thumbs}</div>
     <aside class="fiche-side rv" style="--d:120ms"><span class="eyebrow">${esc(m.categorie)}</span><h1>${esc(m.modele)}</h1><div class="lead" style="font-size:19px">${esc(m.marque)}</div>
       <div class="kv">${kv}</div>
-      <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-dark" data-link="demande_location" href="#"><i class="fa-solid fa-file-signature"></i> Demander la location</a><a class="btn btn-line" href="${BASE}pole-location.html#tarifs">Conditions de location</a></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-dark" href="demande-location.html"><i class="fa-solid fa-file-signature"></i> Demander la location</a><a class="btn btn-line" href="${BASE}pole-location.html#tarifs">Conditions de location</a></div>
     </aside></div></div>
     ${equipment ? `<section class="sec sec--soft"><div class="wrap"><div class="head"><h2 class="h-md">Équipements et options</h2><p>Les équipements peuvent varier d’un véhicule à l’autre.</p></div><div class="equipment-grid">${equipment}</div></div></section>` : ''}
     <section class="sec sec--soft" style="margin-top:clamp(64px,9vw,120px)"><div class="wrap"><div class="head rv"><span class="eyebrow">Tarifs</span><h2 class="h-md">Louer ce modèle</h2></div><div class="rv">${tar}</div></div></section>

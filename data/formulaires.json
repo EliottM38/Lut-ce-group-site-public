@@ -1,0 +1,542 @@
+{
+  "sal": {
+    "common": [
+      {
+        "id": "320913023",
+        "label": "Pseudo jeu",
+        "type": 0,
+        "required": true
+      },
+      {
+        "id": "820698555",
+        "label": "Pseudo forum",
+        "type": 0,
+        "required": true
+      },
+      {
+        "id": "495434722",
+        "label": "Forfait actuel",
+        "type": 2,
+        "required": true,
+        "options": [
+          {
+            "label": "Standard"
+          },
+          {
+            "label": "Ultimate"
+          }
+        ]
+      },
+      {
+        "id": "175395662",
+        "label": "Type de SAL demandé",
+        "type": 2,
+        "required": true,
+        "options": [
+          {
+            "label": "Panne",
+            "target": 47936587
+          },
+          {
+            "label": "CT expiré",
+            "target": 2125347498
+          },
+          {
+            "label": "Prolongation",
+            "target": 976534865
+          }
+        ]
+      }
+    ],
+    "sections": {
+      "976534865": {
+        "title": "Prolongation",
+        "description": "",
+        "fields": [
+          {
+            "id": "842164318",
+            "label": "Bus concerné",
+            "type": 0,
+            "required": true
+          },
+          {
+            "id": "1402979",
+            "label": "Date de début de la location",
+            "type": 9,
+            "required": true
+          },
+          {
+            "id": "1580781829",
+            "label": "Date de fin de location initiale",
+            "type": 9,
+            "required": true
+          },
+          {
+            "id": "1026619827",
+            "label": "Date de fin de location souhaité",
+            "type": 9,
+            "required": true
+          }
+        ]
+      },
+      "47936587": {
+        "title": "Panne",
+        "description": "",
+        "fields": [
+          {
+            "id": "466469315",
+            "label": "Motif de la panne",
+            "type": 0,
+            "required": true
+          },
+          {
+            "id": "1512598449",
+            "label": "Numéro du véhicule immobilisé",
+            "type": 0,
+            "required": true
+          }
+        ]
+      },
+      "2125347498": {
+        "title": "CT",
+        "description": "",
+        "fields": [
+          {
+            "id": "1898742026",
+            "label": "Numéro de parc du véhicule",
+            "type": 0,
+            "required": true
+          },
+          {
+            "id": "824461069",
+            "label": "Date de l’expiration du CT",
+            "type": 9,
+            "required": true
+          }
+        ]
+      }
+    }
+  },
+  "pole": {
+    "common": [
+      {
+        "id": "1247711229",
+        "label": "Pseudo jeu",
+        "type": 0,
+        "required": true
+      },
+      {
+        "id": "345799069",
+        "label": "Pseudo forum",
+        "type": 0,
+        "required": true
+      },
+      {
+        "id": "1018302223",
+        "label": "Forfait actuel",
+        "type": 2,
+        "required": true,
+        "options": [
+          {
+            "label": "Standard"
+          },
+          {
+            "label": "Ultimate"
+          }
+        ]
+      },
+      {
+        "id": "980338932",
+        "label": "À quel pôle souhaitez-vous accéder ?",
+        "type": 2,
+        "required": true,
+        "options": [
+          {
+            "label": "Pôle exploitation",
+            "target": 1398413271
+          },
+          {
+            "label": "Pôle financement",
+            "target": 2123791167
+          }
+        ]
+      }
+    ],
+    "sections": {
+      "1398413271": {
+        "title": "Pôle exploitation",
+        "description": "",
+        "fields": [
+          {
+            "id": "1593040244",
+            "label": "Quel service souhaitez-vous utiliser ?",
+            "type": 2,
+            "required": true,
+            "options": [
+              {
+                "label": "Location d'intérimaires",
+                "target": 1472000115
+              },
+              {
+                "label": "Adhésion aux formules",
+                "target": 2031411874
+              }
+            ]
+          }
+        ]
+      },
+      "2123791167": {
+        "title": "Pôle financement",
+        "description": "",
+        "fields": [
+          {
+            "id": "368084767",
+            "label": "Quel service souhaitez-vous utiliser ?",
+            "type": 2,
+            "required": true,
+            "options": [
+              {
+                "label": "Remboursement CT",
+                "target": 663482593
+              },
+              {
+                "label": "Remboursement révisions",
+                "target": 729299521
+              },
+              {
+                "label": "Remboursement FCO",
+                "target": 2039671500
+              },
+              {
+                "label": "Remboursement rénovations intérieurs",
+                "target": 1423934995
+              },
+              {
+                "label": "Remboursement rénovations techniques",
+                "target": 1309596729
+              },
+              {
+                "label": "Prise en charge pose d’options",
+                "target": 1840063739
+              },
+              {
+                "label": "Adhésion au programme gold Daimler Buses",
+                "target": -3
+              },
+              {
+                "label": "Adhésion au club VDIStar",
+                "target": -3
+              }
+            ]
+          }
+        ]
+      },
+      "2039671500": {
+        "title": "Remboursement FCO",
+        "description": "",
+        "fields": [
+          {
+            "id": "1410430696",
+            "label": "Nombre de FCO à rembourser",
+            "type": 0,
+            "required": true
+          }
+        ]
+      },
+      "1472000115": {
+        "title": "Location d’intérimaires",
+        "description": "",
+        "fields": [
+          {
+            "id": "675964234",
+            "label": "Type d’intérimaires souhaité",
+            "type": 2,
+            "required": true,
+            "options": [
+              {
+                "label": "Conducteurs"
+              },
+              {
+                "label": "Mécaniciens"
+              }
+            ]
+          },
+          {
+            "id": "896992299",
+            "label": "Nombre d’intérimaires souhaité",
+            "type": 0,
+            "required": false
+          },
+          {
+            "id": "908467106",
+            "label": "Date de début de la location (2j avant au minimum, 14j au maximum)",
+            "type": 9,
+            "required": true
+          },
+          {
+            "id": "1293734683",
+            "label": "Durée en semaine(s)",
+            "type": 3,
+            "required": true,
+            "options": [
+              {
+                "label": "1"
+              },
+              {
+                "label": "2"
+              },
+              {
+                "label": "3"
+              },
+              {
+                "label": "4"
+              },
+              {
+                "label": "5"
+              },
+              {
+                "label": "6"
+              },
+              {
+                "label": "7"
+              },
+              {
+                "label": "8"
+              },
+              {
+                "label": "9"
+              },
+              {
+                "label": "10"
+              },
+              {
+                "label": "11"
+              },
+              {
+                "label": "12"
+              },
+              {
+                "label": "13"
+              },
+              {
+                "label": "14"
+              },
+              {
+                "label": "15"
+              },
+              {
+                "label": "16"
+              },
+              {
+                "label": "17"
+              },
+              {
+                "label": "18"
+              },
+              {
+                "label": "19"
+              },
+              {
+                "label": "20"
+              }
+            ]
+          }
+        ]
+      },
+      "2031411874": {
+        "title": "Adhésion aux formules",
+        "description": "",
+        "fields": [
+          {
+            "id": "1674810982",
+            "label": "Formule choisie",
+            "type": 2,
+            "required": false,
+            "options": [
+              {
+                "label": "Standard"
+              },
+              {
+                "label": "Ultimate"
+              }
+            ]
+          }
+        ]
+      },
+      "663482593": {
+        "title": "Remboursement CT",
+        "description": "",
+        "fields": [
+          {
+            "id": "803016893",
+            "label": "Nombre de bus à rembourser",
+            "type": 0,
+            "required": true
+          },
+          {
+            "id": "730289678",
+            "label": "ID et numéro de parc des véhicules (sur une seule ligne)",
+            "type": 0,
+            "required": true
+          }
+        ]
+      },
+      "729299521": {
+        "title": "Remboursement révisions",
+        "description": "",
+        "fields": [
+          {
+            "id": "273994478",
+            "label": "Nombre de bus à rembourser",
+            "type": 0,
+            "required": true
+          },
+          {
+            "id": "387623762",
+            "label": "ID et numéro de parc des véhicules (sur une seule ligne)",
+            "type": 1,
+            "required": true
+          }
+        ]
+      },
+      "1423934995": {
+        "title": "Remboursement rénovations intérieurs",
+        "description": "",
+        "fields": [
+          {
+            "id": "1549637468",
+            "label": "Type de rénovation",
+            "type": 2,
+            "required": true,
+            "options": [
+              {
+                "label": "Remise en état des affichages"
+              },
+              {
+                "label": "Remise en état des barres de maintien"
+              },
+              {
+                "label": "Réparation de la sellerie"
+              },
+              {
+                "label": "Remise en état du sol"
+              }
+            ]
+          },
+          {
+            "id": "477918393",
+            "label": "Nombre de véhicules",
+            "type": 0,
+            "required": true
+          },
+          {
+            "id": "1538962187",
+            "label": "ID et numéro de parc des véhicules",
+            "type": 1,
+            "required": true
+          }
+        ]
+      },
+      "1309596729": {
+        "title": "Remboursement rénovations techniques",
+        "description": "",
+        "fields": [
+          {
+            "id": "1004532820",
+            "label": "Type de rénovation",
+            "type": 2,
+            "required": true,
+            "options": [
+              {
+                "label": "Rénovation légère"
+              },
+              {
+                "label": "Rénovation importante"
+              },
+              {
+                "label": "Rénovation majeure"
+              }
+            ]
+          },
+          {
+            "id": "1169750359",
+            "label": "Nombre de bus à rembourser",
+            "type": 0,
+            "required": true
+          },
+          {
+            "id": "1995675544",
+            "label": "ID et numéro de parc des véhicules (sur une seul ligne)",
+            "type": 1,
+            "required": true
+          }
+        ]
+      },
+      "1840063739": {
+        "title": "Prise en charge pose d’options",
+        "description": "",
+        "fields": [
+          {
+            "id": "354633638",
+            "label": "Options à installer",
+            "type": 4,
+            "required": true,
+            "options": [
+              {
+                "label": "Balise priorité de feu"
+              },
+              {
+                "label": "Boutons libre-service"
+              },
+              {
+                "label": "Boutons arrêts demandés supplémentaires"
+              },
+              {
+                "label": "Caméra de vidéoprotection"
+              },
+              {
+                "label": "Panneau de pub arrière"
+              },
+              {
+                "label": "Panneau de pub avant"
+              },
+              {
+                "label": "Panneau de pub latéral"
+              },
+              {
+                "label": "Éthylotest Anti-Démarrage"
+              },
+              {
+                "label": "Radio FM"
+              },
+              {
+                "label": "Ports USB"
+              },
+              {
+                "label": "Bandeau lumineux"
+              },
+              {
+                "label": "Écran TFT"
+              },
+              {
+                "label": "Haut-parleurs"
+              },
+              {
+                "label": "Pupitre conducteur"
+              },
+              {
+                "label": "Radio téléphonique"
+              }
+            ]
+          },
+          {
+            "id": "886393082",
+            "label": "ID des véhicules (sur une seule ligne séparé par : //)",
+            "type": 0,
+            "required": true
+          }
+        ]
+      }
+    }
+  }
+}
