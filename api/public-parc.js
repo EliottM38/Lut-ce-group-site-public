@@ -55,6 +55,41 @@ function buildTarifs(rows) {
   });
 }
 
+// Les catalogues sont relus périodiquement. Seules les correspondances exactes
+// marque + modèle + motorisation sont retenues ; une ambiguïté reste au parc.
+let concessionCache={at:0,values:new Map()};
+const cleanConcession=s=>String(s||'').replace(/&#0*39;|&#x0*27;|&apos;|&rsquo;|&#8217;/gi,"'").replace(/&amp;/gi,'&').replace(/&nbsp;/gi,' ').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+const normalizeConcession=s=>cleanConcession(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const motorConcession=s=>{const x=normalizeConcession(s);return /electri/.test(x)?'electrique':/gnv|gaz/.test(x)?'gnv':/hybrid/.test(x)?'hybride':/diesel/.test(x)?'diesel':'';};
+async function concessionConsumptions(){
+ if(Date.now()-concessionCache.at<6*3600000)return concessionCache.values;
+ const urls=['https://concess.transport-manager.net/daimler/catalogue/','https://concess.transport-manager.net/mvmate/catalogue-neuf/','https://concess.transport-manager.net/mvmate/catalogue-vho-scania-urbain/','https://concess.transport-manager.net/vdi/vdl-futura-fdd2/'];
+ const fetched=await Promise.allSettled(urls.map(async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(3500)});if(!r.ok)throw Error('catalogue');return r.text();}));
+ const values=new Map(), conflict=new Set();
+ function add(name,motor,value,unit,source){const k=normalizeConcession(name)+'|'+motorConcession(motor);if(!k.split('|')[1]||!Number.isFinite(value)||value<=0)return;const x={valeur:value,unite:unit,source};const old=values.get(k);if(old&&(old.valeur!==value||old.unite!==unit))conflict.add(k);else values.set(k,x);}
+ if(fetched[0].status==='fulfilled')for(const block of fetched[0].value.matchAll(/<div class="dm-body">([\s\S]*?)<div class="dm-cta">/gi)){
+  const name=block[1].match(/<h3[^>]*>\s*<a[^>]*>([\s\S]*?)<\/a>/i)?.[1];if(!name)continue;
+  for(const row of block[1].matchAll(/<div class="dm-mrow"[^>]*data-m="([^"]+)"[^>]*>([\s\S]*?)<\/div>/gi)){const v=cleanConcession(row[2].match(/<em[^>]*>([\s\S]*?)<\/em>/i)?.[1]);const m=v.match(/^(\d+(?:[.,]\d+)?)\s*(kwh|l)\s*\/\s*100\s*km$/i);if(m)add(name,row[1],Number(m[1].replace(',','.')),m[2].toLowerCase()==='l'?'L/100 km':'kWh/100 km','Daimler Buses');}
+ }
+ if(fetched[1].status==='fulfilled')for(const block of fetched[1].value.matchAll(/<div class="wp-block-media-text__content">([\s\S]*?)<\/div>/gi)){
+  const raw=cleanConcession(block[1].match(/<strong>([\s\S]*?)<\/strong>/i)?.[1]).replace(/^Le\s+/i,'');if(!raw||!/^lion.?s city/i.test(raw))continue;
+  const body=cleanConcession(block[1]).replace(/[\u2013\u2014]/g,',');for(const m of body.matchAll(/(?:^|[;,])\s*(diesel|hybride|gnv)\s*:\s*(\d+(?:[.,]\d+)?)\s*l\s*\/\s*100\s*km/gi))add('MAN '+raw,m[1],Number(m[2].replace(',','.')),'L/100 km','MV Mate');
+ }
+ if(fetched[2].status==='fulfilled')for(const block of fetched[2].value.matchAll(/<p[^>]*>\s*<strong>(Scania[^<]+)<\/strong>([\s\S]*?)<\/p>/gi)){
+  const name=cleanConcession(block[1]),body=cleanConcession(block[2]);
+  for(const m of body.matchAll(/(diesel|gnv|hybride)\s*:\s*(\d+(?:[.,]\d+)?)\s*l\s*\/\s*100\s*km/gi))add(name,m[1],Number(m[2].replace(',','.')),'L/100 km','MV Mate');
+ }
+ if(fetched[3].status==='fulfilled'){
+  const html=fetched[3].value,tabs=new Map([...html.matchAll(/<a href="#(tabs_desc_\d+_\d+)"[^>]*>([\s\S]*?)<\/a>/gi)].map(m=>[m[1],cleanConcession(m[2])]));
+  for(const pane of html.matchAll(/<div role="tabpanel"[^>]*id="(tabs_desc_\d+_\d+)"[^>]*>([\s\S]*?)<\/div>/gi)){
+   const label=tabs.get(pane[1]),body=cleanConcession(pane[2]);if(!label||!/^FDD2-\d+$/i.test(label))continue;const m=body.match(/Motorisation\s*:\s*(diesel|gnv|hybride)\s*[-–]\s*(\d+(?:[.,]\d+)?)\s*l\s*\/\s*100\s*km/i);if(m)add('VDL '+label,m[1],Number(m[2].replace(',','.')),'L/100 km','VDI');
+  }
+ }
+ for(const k of conflict)values.delete(k);
+ if(fetched.some(x=>x.status==='fulfilled'))concessionCache={at:Date.now(),values};
+ return values.size?values:concessionCache.values;
+}
+
 // ---------- handler ----------
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -66,6 +101,8 @@ export default async function handler(req, res) {
   const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_KEY;
   const sources = { manual: false, db: false };
   const warnings = [];
+
+  const concessionPromise=concessionConsumptions().catch(()=>new Map());
 
   // 1) Base de données : app_config, tarifs, photos
   let cfg = {}, tarifRows = [], photoRows = [], dbBase = '', dbH = null;
@@ -108,6 +145,9 @@ export default async function handler(req, res) {
   } catch (e) {
     return res.status(503).json({ error: 'Catalogue indisponible' });
   }
+
+  const concessionValues=await concessionPromise;
+  for(const v of vehicles){const found=concessionValues.get(normalizeConcession(v.marque+' '+v.modele)+'|'+motorConcession(v.moteur));if(found){v.conso=String(found.valeur);v.conso_unite=found.unite;v.conso_source=found.source;}}
 
   const ordre = Array.isArray(cfg.parc_ordre) ? cfg.parc_ordre.filter(x => typeof x === 'string').slice(0, 10000) : [];
   const positions = new Map(ordre.map((id, i) => [id, i]));
@@ -188,7 +228,7 @@ export default async function handler(req, res) {
     vehicles: vehicles.map(v => ({
       ref: v.ref, cle: v.cle, categorie: v.categorie, marque: v.marque, modele: v.modele,
       moteur: v.moteur, annee: v.annee, statut: v.statut, retour: v.retour,
-      etat_tech: v.etat_tech, etat_int: v.etat_int, places: v.places, portes: v.portes, clim: v.clim, accessibilite: v.accessibilite, options: v.options, conso: v.conso,
+      etat_tech: v.etat_tech, etat_int: v.etat_int, places: v.places, portes: v.portes, clim: v.clim, accessibilite: v.accessibilite, options: v.options, conso: v.conso, conso_unite:v.conso_unite||'', conso_source:v.conso_source||'',
     })),
     tarifs: buildTarifs(tarifRows),
     promotions_disponibles: !warnings.includes('promotions'),
