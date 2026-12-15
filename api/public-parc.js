@@ -122,6 +122,12 @@ export default async function handler(req, res) {
     vehicles = ranked;
   } else vehicles.sort(byRef);
 
+  // Une fiche distincte par modèle, catégorie et motorisation. La clé d'origine
+  // reste utilisée pour retrouver les photos partagées avec l'espace de gestion.
+  for (const v of vehicles) {
+    v.cle_photo = v.cle;
+    v.cle = JSON.stringify([v.cle, v.categorie || '', v.moteur || '']);
+  }
   // 5) Modèles agrégés (catalogue)
   const models = new Map();
   for (const v of vehicles) {
@@ -129,7 +135,7 @@ export default async function handler(req, res) {
     let m = models.get(v.cle);
     if (!m) {
       m = { cle: v.cle, categorie: v.categorie, marque: v.marque, modele: v.modele, moteurs: [], annees: {}, quantite: 0, disponibles: 0,
-        suivis: 0, places: '', portes: '', clim: '', accessibilite: '', options: '', conso: '', photos: photos['manuel:' + v.cle] || [] };
+        suivis: 0, places: '', portes: '', clim: '', accessibilite: '', options: '', conso: '', photos: photos['manuel:' + v.cle_photo] || [], cle_photo: v.cle_photo };
       models.set(v.cle, m);
     }
     m.quantite++;
@@ -143,7 +149,7 @@ export default async function handler(req, res) {
   for (const model of modelList) {
     model.photos_par_annee = {};
     for (const year of Object.keys(model.annees)) {
-      const yearPhotos = photos['manuel:' + model.cle + ':annee:' + year];
+      const yearPhotos = photos['manuel:' + model.cle_photo + ':annee:' + year];
       if (yearPhotos && yearPhotos.length) model.photos_par_annee[year] = yearPhotos;
     }
     if (!model.photos.length) model.photos = Object.values(model.photos_par_annee)[0] || [];
