@@ -74,17 +74,19 @@ export default async function handler(req, res) {
     const base = SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/';
     dbBase = base; dbH = h;
     const [a, b, c] = await Promise.allSettled([
-      getJSON(base + 'app_config?select=key,value&key=in.(site_links,parc_ordre)', h),
+      getJSON(base + 'app_config?select=key,value&key=in.(site_links,parc_ordre,promotions)', h),
       getJSON(base + 'tarifs?select=key,value', h),
       getJSON(base + 'parc_photos?select=cle,storage_path,ordre,credit&order=ordre.asc,created_at.asc', h).catch(() => getJSON(base + 'parc_photos?select=cle,storage_path,ordre&order=ordre.asc,created_at.asc', h))
     ]);
-    if (a.status === 'fulfilled') for (const r of a.value) { try { cfg[r.key] = JSON.parse(r.value); } catch (e) {} }
+    if (a.status === 'fulfilled') for (const r of a.value) { try { cfg[r.key] = JSON.parse(r.value); } catch (e) { if(r.key==='promotions') warnings.push('promotions'); } } else warnings.push('promotions');
     if (b.status === 'fulfilled') tarifRows = b.value;
     if (c.status === 'fulfilled') photoRows = c.value; else warnings.push('photos');
     sources.db = a.status === 'fulfilled' || b.status === 'fulfilled' || c.status === 'fulfilled';
   } else {
     warnings.push('db');
+    warnings.push('promotions');
   }
+  if (cfg.promotions !== undefined && !Array.isArray(cfg.promotions)) warnings.push('promotions');
 
   const photoBase = SUPABASE_URL ? SUPABASE_URL.replace(/\/$/, '') + '/storage/v1/object/public/parc-photos/' : '';
   const photos = {}, photoCredits = {};
@@ -189,6 +191,8 @@ export default async function handler(req, res) {
       etat_tech: v.etat_tech, etat_int: v.etat_int, places: v.places, portes: v.portes, clim: v.clim, accessibilite: v.accessibilite, options: v.options, conso: v.conso,
     })),
     tarifs: buildTarifs(tarifRows),
+    promotions_disponibles: !warnings.includes('promotions'),
+    promotions: Array.isArray(cfg.promotions) ? cfg.promotions.filter(p=>p && p.actif!==false).map(p=>({titre:String(p.titre||'Promotion').slice(0,80),type:p.type,valeur:Number(p.valeur),debut:p.debut||'',fin:p.fin||'',service:p.service||'vehicules',actif:true})) : [],
     site_images: siteImages,
     photo_credits: Object.fromEntries([...modelList.flatMap(m => [...m.photos, ...Object.values(m.photos_par_annee).flat()]), ...Object.values(siteImages)].filter(url => photoCredits[url]).map(url => [url, photoCredits[url]])),
     links

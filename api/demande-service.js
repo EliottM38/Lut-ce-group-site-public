@@ -1,3 +1,4 @@
+import {applyPromotions} from '../js/promotions.mjs';
 import schema from '../data/formulaires.json' with { type:'json' };
 const pick=(answers,id)=>answers.find(a=>a.id===id)?.value || '';
 const target=(q,value)=>q?.options?.find(o=>o.label===value)?.target;
@@ -26,8 +27,8 @@ export default async function handler(req,res) {
     const start=value('908467106'), valid=/^\d{4}-\d{2}-\d{2}$/.test(start)&&!Number.isNaN(Date.parse(start+'T00:00:00Z'));const paris=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const part=k=>paris.find(p=>p.type===k).value;const today=`${part('year')}-${part('month')}-${part('day')}`;const days=(Date.parse(start+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000;
     if(!valid||days<2||days>14)return res.status(400).json({error:'La date de début doit être comprise entre 2 et 14 jours après la demande'});
     const inclus=value('1018302223')==='Ultimate'?Math.min(nombre,Math.max(0,30-i.deja)):0;
-    estimation={deja:i.deja,nombre,inclus,factures:nombre-inclus,semaines,total:(nombre-inclus)*800*semaines};
+    estimation={deja:i.deja,nombre,inclus,factures:nombre-inclus,semaines,avant_promotion:(nombre-inclus)*800*semaines,date_debut:start};
   }
   const clean=questions.map(q=>({id:q.id,label:q.label,value:value(q.id).trim()}));
-  try {const response=await fetch(SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/demandes_services',{method:'POST',headers:{apikey:secret,Authorization:'Bearer '+secret,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({type:b.type,reponses:clean,estimation})});if(!response.ok)throw Error();return res.status(201).json({ok:true});}catch(e){return res.status(503).json({error:'La demande n’a pas pu être enregistrée. Réessayez plus tard.'});}
+  try {if(estimation){const pr=await fetch(SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/app_config?select=value&key=eq.promotions',{headers:{apikey:secret,Authorization:'Bearer '+secret}});if(!pr.ok)throw Error();const rows=await pr.json();let promos=[];if(rows.length){promos=JSON.parse(rows[0].value);if(!Array.isArray(promos))throw Error();}const applied=applyPromotions(estimation.avant_promotion,promos,'interim',estimation.date_debut);estimation.total=applied.total;estimation.promotions=applied.promotions;}const response=await fetch(SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/demandes_services',{method:'POST',headers:{apikey:secret,Authorization:'Bearer '+secret,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({type:b.type,reponses:clean,estimation})});if(!response.ok)throw Error();return res.status(201).json({ok:true});}catch(e){return res.status(503).json({error:'La demande n’a pas pu être enregistrée. Réessayez plus tard.'});}
 }

@@ -68,12 +68,14 @@ const MENU = [
   { t: 'Location', cols: [
     { h: 'Louer', l: [
       ['pole-location.html', 'Pôle Location', 'Les conditions de location et le suivi du parc'],
+      ['demande-location.html', 'Faire une demande de location', 'Choisir des véhicules ou rechercher un pack'],
       ['pole-location.html#tarifs', 'Tarifs de location', 'Les tarifs à la semaine et au mois'],
       ['pole-location.html#sal', 'Service Après Location', 'Pannes, révisions et contrôles techniques']] },
     { h: 'Notre parc', l: [['parc.html', 'Notre Parc', 'Les véhicules disponibles à la location']] }] },
-  { t: 'Exploitation & finance', cols: [
+  { t: 'Exploitation & financement', cols: [
     { h: 'Exploitation', l: [
       ['pole-exploitation.html', 'Pôle Exploitation', 'Intérimaires, ateliers et demandes de service'],
+      ['formulaires.html?type=pole', 'Faire une demande', 'Intérimaires, exploitation et financement'],
       ['pole-exploitation.html#interimaires', 'Demande d’intérimaires', 'Conducteurs et mécaniciens'],
       ['pole-exploitation.html#ateliers', 'Ateliers de l’Alliance', 'Réparations, révisions et véhicules de remplacement']] },
     { h: 'Financement', l: [
@@ -437,6 +439,7 @@ function pageArticles(s) {
   let active = 'Tout';
   function render(){ const rest = list.filter(a => active === 'Tout' || articleTags(a).includes(active)); g.innerHTML = rest.length ? rest.map(artCard).join('') : '<div class="empty"><b>Aucun article dans cette catégorie</b>Choisissez une autre catégorie.</div>'; observeReveal(g); }
   if (toolbar) { toolbar.hidden = false; toolbar.innerHTML = ['Tout'].concat(cats).map(c => `<button class="chip${c === active ? ' on' : ''}" type="button" aria-pressed="${c === active}">${esc(c)}</button>`).join(''); toolbar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (active === b.textContent) return; active = b.textContent; $$('button', toolbar).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); render(); feedback(b); }); }
+  const views=document.createElement('div');views.className='news-view';views.setAttribute('role','group');views.setAttribute('aria-label','Disposition des actualités');views.innerHTML='<button type="button" data-view="list" aria-pressed="true">Liste</button><button type="button" data-view="gallery" aria-pressed="false">Galerie</button>';g.parentNode.insertBefore(views,g);views.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.classList.toggle('articles-list',b.dataset.view==='list');views.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
   render();
 }
 
