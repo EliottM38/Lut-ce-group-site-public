@@ -6,31 +6,53 @@ function applyPromotions(base,promos,service,date){
  return {total:Math.max(0,Math.round((base-pourcent-fixe)*100)/100),promotions:active.map(p=>({titre:String(p.titre||'Promotion').slice(0,80),type:p.type,valeur:Number(p.valeur)}))};
 }
 
+// Les données renvoyées se limitent à l’identification et au devis de location.
+async function memberProfile(base,headers,id){
+ const r=await fetch(base+'membres?select=id,pseudo,pseudo_forum,niveau,forfait&id=eq.'+encodeURIComponent(id)+'&limit=1',{headers});if(!r.ok)throw Error('membre');const m=(await r.json())[0];if(!m)return null;
+ const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const part=k=>day.find(x=>x.type===k).value,today=`${part('year')}-${part('month')}-${part('day')}`;
+ const f=await fetch(base+'factures?select=nb_vehicules,lignes&statut=eq.'+encodeURIComponent('Accepté')+'&membre_id=eq.'+encodeURIComponent(id)+'&date_debut=lte.'+today+'&date_fin=gte.'+today,{headers});if(!f.ok)throw Error('locations');
+ const already=(await f.json()).reduce((sum,x)=>{const n=Number(x.nb_vehicules);if(x.nb_vehicules!=null&&Number.isFinite(n)&&n>=0)return sum+n;try{const lines=typeof x.lignes==='string'?JSON.parse(x.lignes):x.lignes;return sum+(Array.isArray(lines)?lines.filter(l=>!l.promo).reduce((a,l)=>a+(Number(l.nb)||0),0):0);}catch(e){return sum;}},0);
+ const niveau=Number(String(m.niveau||'').match(/\d+/)?.[0]);return {id:m.id,pseudo:m.pseudo,pseudo_forum:m.pseudo_forum||'',niveau:Number.isInteger(niveau)&&niveau>0?niveau:null,forfait:['Standard','Ultimate'].includes(m.forfait)?m.forfait:null,deja_loues:already};
+}
 // Enregistrement des demandes, sans réservation automatique du parc.
 export default async function handler(req,res) {
-  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).end();}
+  if(!['GET','POST'].includes(req.method)){res.setHeader('Allow','GET, POST');return res.status(405).end();}
   const {SUPABASE_URL}=process.env, secret=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_KEY;
   if(!SUPABASE_URL||!secret)return res.status(503).json({error:'Service indisponible'});
+  const base=SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/',headers={apikey:secret,Authorization:'Bearer '+secret,'Content-Type':'application/json'};
+  if(req.method==='GET'){
+    res.setHeader('Cache-Control','no-store');const id=String(req.query?.id||''),q=String(req.query?.q||'').trim();
+    try{if(id){if(!/^\d+$/.test(id))return res.status(400).json({error:'Membre invalide'});const m=await memberProfile(base,headers,id);return m?res.status(200).json({membre:m}):res.status(404).json({error:'Membre introuvable'});}
+      if(!/^[\p{L}\p{N} _.-]{2,40}$/u.test(q))return res.status(200).json({membres:[]});const url=base+'membres?select=id,pseudo&pseudo=ilike.'+encodeURIComponent(q+'*')+'&order=pseudo.asc&limit=10';const r=await fetch(url,{headers});if(!r.ok)throw Error('recherche');return res.status(200).json({membres:await r.json()});
+    }catch(e){return res.status(503).json({error:'Recherche des membres indisponible'});}
+  }
+  if(!Number.isSafeInteger(Number(req.body?.membre_id))||Number(req.body.membre_id)<1)return res.status(400).json({error:'Choisissez votre nom dans la liste des membres.'});
+  try {const profile=await memberProfile(base,headers,Number(req.body.membre_id));if(!profile||!profile.niveau||!profile.forfait)return res.status(400).json({error:'Fiche membre incomplète : contactez l’équipe.'});const incoming=req.body;if(Number(incoming.niveau)!==profile.niveau||incoming.forfait!==profile.forfait||Number(incoming.deja_loues)!==profile.deja_loues)return res.status(409).json({error:'Votre fiche ou vos locations ont changé. Sélectionnez de nouveau votre nom.'});incoming.pseudo_jeu=profile.pseudo;if(profile.pseudo_forum)incoming.pseudo_forum=profile.pseudo_forum;}catch(e){return res.status(503).json({error:'Vérification du membre indisponible'});}
   const b=req.body||{},text=x=>typeof x==='string'&&x.trim().length>0&&x.trim().length<=100;
   if(!text(b.pseudo_jeu)||!text(b.pseudo_forum)||!['Standard','Ultimate'].includes(b.forfait)||!Number.isInteger(b.deja_loues)||b.deja_loues<0||b.deja_loues>10000)return res.status(400).json({error:'Vérifiez les informations de la demande'});
   if(!Number.isInteger(b.niveau)||b.niveau<1||b.niveau>100)return res.status(400).json({error:'Indiquez votre niveau sur Transport Manager.'});
   const niveauOK=c=>c==='BHNS'?b.niveau>=3:c==='LE & Cars'?b.niveau>=4:true;
   const mode=b.mode||(Array.isArray(b.refs)?'refs':'types'), validCategories=['Minibus','Midibus','Standards','Articulés','BHNS','LE & Cars'];
-  if(!['types','places','refs','pack'].includes(mode))return res.status(400).json({error:'Type de demande invalide'});
+  if(!['types','places','refs','pack','models'].includes(mode))return res.status(400).json({error:'Type de demande invalide'});
   if((mode==='places'||mode==='pack')&&(!Number.isInteger(b.places)||b.places<1||b.places>10000))return res.status(400).json({error:'Indiquez un nombre de places valide'});
   if(mode==='types'&&(!Array.isArray(b.categories)||!b.categories.length||b.categories.length>validCategories.length||b.categories.some(x=>!x||!validCategories.includes(x.categorie)||!Number.isInteger(x.quantite)||x.quantite<1||x.quantite>100)||new Set(b.categories.map(x=>x.categorie)).size!==b.categories.length||b.categories.reduce((n,x)=>n+x.quantite,0)>100))return res.status(400).json({error:'Vérifiez les catégories et quantités demandées'});
   if(mode==='types'&&b.categories.some(x=>!niveauOK(x.categorie)))return res.status(400).json({error:'Votre niveau ne permet pas de demander cette catégorie.'});
+  if(mode==='models'&&(!Array.isArray(b.models)||!b.models.length||b.models.length>100||b.models.some(x=>!x||typeof x.cle!=='string'||!x.cle||x.cle.length>500||!Number.isInteger(x.quantite)||x.quantite<1||x.quantite>100)||new Set(b.models.map(x=>x.cle)).size!==b.models.length||b.models.reduce((n,x)=>n+x.quantite,0)>100))return res.status(400).json({error:'Vérifiez les modèles et les quantités demandés'});
   if((mode==='refs'||mode==='pack')&&(!Array.isArray(b.refs)||!b.refs.length||b.refs.length>100||b.refs.some(r=>!text(r))||new Set(b.refs).size!==b.refs.length))return res.status(400).json({error:'Vérifiez les véhicules demandés'});
   const parse=x=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(x||''))return NaN;const d=Date.parse(x+'T00:00:00Z');return Number.isFinite(d)&&new Date(d).toISOString().slice(0,10)===x?d:NaN;};
   const a=parse(b.date_debut),z=parse(b.date_fin),days=(z-a)/86400000,p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(Date.now()+48*3600000)),part=k=>p.find(x=>x.type===k).value,min=`${part('year')}-${part('month')}-${part('day')}`;
   if(!Number.isFinite(a)||!Number.isFinite(z)||b.date_debut<=min||days<7||days>112||days%7)return res.status(400).json({error:'Dates invalides : prévoyez au moins 48 h et une durée de 1 à 16 semaines entières'});
-  const base=SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/',headers={apikey:secret,Authorization:'Bearer '+secret,'Content-Type':'application/json'};
   try {
     let vehicules,chosen=[];
     if(mode==='places')vehicules=[{label:`Demande par capacité : ${b.places} places`,places:b.places}];
     else {
       const response=await fetch(base+'parc_vehicules?select=ref,marque,modele,categorie,moteur,statut,places&publie=eq.true',{headers});if(!response.ok)throw Error('catalogue');const rows=await response.json();
-      if(mode==='refs'||mode==='pack'){chosen=b.refs.map(ref=>rows.find(v=>String(v.ref)===ref));if(chosen.some(v=>!v||v.statut!=='Disponible'))return res.status(400).json({error:'Un véhicule sélectionné n’est plus disponible. Actualisez le parc.'});if(chosen.some(v=>!niveauOK(v.categorie)))return res.status(400).json({error:'Votre niveau ne permet pas de demander cette catégorie.'});if(mode==='pack'&&chosen.reduce((n,v)=>n+(Number(v.places)||0),0)<b.places)return res.status(400).json({error:'Le pack ne couvre plus le nombre de places demandé.'});vehicules=chosen.map(v=>({ref:v.ref,label:[v.marque,v.modele,v.moteur,'n° '+v.ref].filter(Boolean).join(' · ')}));if(mode==='pack')vehicules.unshift({label:`Besoin : ${b.places} places`});}
+      if(mode==='models'){
+        const norm=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+        const key=v=>JSON.stringify([norm(v.marque)+'|'+norm(v.modele),v.categorie||'',v.moteur||'']);vehicules=[];
+        for(const item of b.models){const matches=rows.filter(v=>key(v)===item.cle&&v.statut==='Disponible');if(matches.length<item.quantite)return res.status(400).json({error:'Le stock d’un modèle a changé. Actualisez les disponibilités.'});if(!niveauOK(matches[0].categorie))return res.status(400).json({error:'Votre niveau ne permet pas de demander ce modèle.'});chosen.push(...matches.slice(0,item.quantite));const v=matches[0];vehicules.push({label:`${v.marque} ${v.modele}${v.moteur?' · '+v.moteur:''} : ${item.quantite} véhicule(s)`,modele:v.modele,marque:v.marque,moteur:v.moteur,categorie:v.categorie,quantite:item.quantite});}
+      }
+      else if(mode==='refs'||mode==='pack'){chosen=b.refs.map(ref=>rows.find(v=>String(v.ref)===ref));if(chosen.some(v=>!v||v.statut!=='Disponible'))return res.status(400).json({error:'Un véhicule sélectionné n’est plus disponible. Actualisez le parc.'});if(chosen.some(v=>!niveauOK(v.categorie)))return res.status(400).json({error:'Votre niveau ne permet pas de demander cette catégorie.'});if(mode==='pack'&&chosen.reduce((n,v)=>n+(Number(v.places)||0),0)<b.places)return res.status(400).json({error:'Le pack ne couvre plus le nombre de places demandé.'});vehicules=chosen.map(v=>({ref:v.ref,label:[v.marque,v.modele,v.moteur,'n° '+v.ref].filter(Boolean).join(' · ')}));if(mode==='pack'){const grouped=new Map();for(const v of chosen){const key=JSON.stringify([v.marque,v.modele,v.moteur,v.categorie]);const old=grouped.get(key)||{marque:v.marque,modele:v.modele,moteur:v.moteur,categorie:v.categorie,quantite:0};old.quantite++;grouped.set(key,old);}vehicules=[{label:`Besoin : ${b.places} places`},...[...grouped.values()].map(v=>({...v,label:`${v.marque} ${v.modele}${v.moteur?' · '+v.moteur:''} : ${v.quantite} véhicule(s)`}))];}}
       else {for(const item of b.categories){const available=rows.filter(v=>v.categorie===item.categorie&&v.statut==='Disponible');if(item.quantite>available.length)return res.status(400).json({error:`Stock insuffisant pour ${item.categorie}. Actualisez les disponibilités.`});chosen.push(...available.slice(0,item.quantite));}vehicules=b.categories.map(x=>({categorie:x.categorie,quantite:x.quantite,label:`${x.categorie} : ${x.quantite} véhicule(s)`}));}
     }
     let estimation=null;
@@ -42,7 +64,7 @@ export default async function handler(req,res) {
         prices.sort((x,y)=>x.s-y.s);const inclus=b.forfait==='Ultimate'?Math.min(prices.length,Math.max(0,25-b.deja_loues)):0,weeks=days/7,baseTotal=prices.slice(inclus).reduce((sum,p)=>sum+Math.floor(weeks/4)*p.m+(weeks%4)*p.s,0),applied=applyPromotions(baseTotal,promos,'vehicules',b.date_debut);estimation={total:applied.total,avant_promotion:baseTotal,promotions:applied.promotions};
       }
     }
-    if(mode==='pack'&&(!estimation||!Number.isFinite(b.expected_total)||Math.abs(estimation.total-b.expected_total)>0.01))return res.status(409).json({error:'Le tarif ou les promotions ont changé. Relancez la recherche avant d’envoyer.'});
+    if((mode==='pack'&&(!estimation||!Number.isFinite(b.expected_total)))||(Number.isFinite(b.expected_total)&&(!estimation||Math.abs(estimation.total-b.expected_total)>0.01)))return res.status(409).json({error:'Le tarif ou les promotions ont changé. Relancez la recherche avant d’envoyer.'});
     if(mode==='pack'&&b.budget!==null&&b.budget!==undefined&&(!Number.isFinite(b.budget)||b.budget<0||!estimation||estimation.total>b.budget))return res.status(400).json({error:'Le prix du pack dépasse votre budget ou ne peut pas être confirmé.'});
     vehicules.unshift({label:`Niveau déclaré : N${b.niveau}`});
     const record={pseudo_jeu:b.pseudo_jeu.trim(),pseudo_forum:b.pseudo_forum.trim(),forfait:b.forfait,deja_loues:b.deja_loues,date_debut:b.date_debut,date_fin:b.date_fin,vehicules,estimation};
