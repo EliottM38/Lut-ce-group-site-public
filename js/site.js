@@ -667,8 +667,7 @@ function pageParc(d) {
 function pageModele(d) {
   const out = $('#fiche'); if (!out) return;
   const key = new URLSearchParams(location.search).get('m') || '';
-  let legacyKey; try { const parts=JSON.parse(key); if(Array.isArray(parts)&&parts.length===3) legacyKey=parts; } catch(e) {}
-  const m = d && d.models ? d.models.find(x => x.cle === key) || d.models.find(x => x.cle_photo === key) || (legacyKey && d.models.find(x => x.cle_photo === legacyKey[0] && (x.moteurs||[]).includes(legacyKey[2]))) : null;
+  const m = d && d.models ? d.models.find(x => x.cle === key) || d.models.find(x => x.cle_photo === key) : null;
   if (!m) {
     out.innerHTML = `<div class="empty"><b>${d ? 'Modèle introuvable' : 'Catalogue momentanément indisponible'}</b><a class="link" href="${BASE}parc.html">Retour au parc</a></div>`;
     return;
