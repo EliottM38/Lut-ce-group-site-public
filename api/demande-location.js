@@ -1,5 +1,4 @@
-// Le FDD2 est un autocar, même si sa fiche indique historiquement Standards.
-const categoryOf = v => String(v.marque||'').trim().toLowerCase()==='vdl' && /^fdd2(?:\b|[-\s])/i.test(String(v.modele||'').trim()) ? 'LE & Cars' : v.categorie;
+import {categoryOf} from '../lib/categories.mjs';
 // Les pourcentages s'appliquent à la base, suivis des remises fixes.
 function applyPromotions(base,promos,service,date){
  if(!Number.isFinite(base)||base<0||!/^\d{4}-\d{2}-\d{2}$/.test(date||''))throw new Error('Données de promotion invalides');
