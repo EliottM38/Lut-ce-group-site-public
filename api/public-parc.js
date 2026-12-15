@@ -1,4 +1,5 @@
-import {categoryOf} from '../lib/categories.mjs';
+// Le FDD2 est un autocar, même si sa fiche indique historiquement Standards.
+const categoryOf = v => String(v.marque||'').trim().toLowerCase()==='vdl' && /^fdd2(?:\b|[-\s])/i.test(String(v.modele||'').trim()) ? 'LE & Cars' : v.categorie;
 // ============================================================
 // API PUBLIQUE (lecture seule) du site public
 // ------------------------------------------------------------
