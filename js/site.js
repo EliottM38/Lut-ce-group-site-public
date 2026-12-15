@@ -70,8 +70,9 @@ const MENU = [
       ['pole-location.html', 'Pôle Location', 'Les conditions de location et le suivi du parc'],
       ['demande-location.html', 'Faire une demande de location', 'Choisir des véhicules ou rechercher un pack'],
       ['pole-location.html#tarifs', 'Tarifs de location', 'Les tarifs à la semaine et au mois'],
+      ['pole-location.html#sal', 'Service Après Location', 'Pannes, révisions et contrôles techniques'],
        ] },
-    { h: 'Notre parc', l: [['parc.html', 'Notre Parc', 'Les véhicules disponibles à la location'], ['pole-location.html#sal', 'Service Après Location', 'Pannes, révisions et contrôles techniques']] }] },
+    { h: 'Notre parc', l: [['parc.html', 'Notre Parc', 'Les véhicules disponibles à la location']] }] },
   { t: 'Exploitation & financement', cols: [
     { h: 'Exploitation', l: [
       ['pole-exploitation.html', 'Pôle Exploitation', 'Intérimaires, ateliers et demandes de service'],
@@ -698,7 +699,8 @@ function pageModele(d) {
       <tr><td>Au mois</td><td><b>${fmt(t.m)} €</b></td><td class="col-u">Gratuit*</td></tr></tbody></table></div>
       <p class="note">*Forfait Ultimate : gratuité totale dans la limite de 25 véhicules au total.${t.note ? ' ' + esc(t.note) + '.' : ''}</p>`
     : `<div class="callout"><b>Tarif sur demande</b>Ce type de véhicule n’a pas de tarif de location publié. Faites votre demande de location, nous vous répondrons.</div>`;
-  const similar = d.models.filter(x => x.categorie === m.categorie && x.cle !== m.cle).slice(0, 8);
+  const isLE = x => x.categorie === 'LE & Cars' || /(?:^|[^a-z])le(?:[^a-z]|$)/i.test(x.modele || '');
+  const similar = d.models.filter(x => x.categorie === m.categorie && isLE(x) === isLE(m) && x.cle !== m.cle).slice(0, 8);
   // Affichage demandé : les options non renseignées sont comptées comme absentes.
   const equipmentNorm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const equipmentValue = key => {
