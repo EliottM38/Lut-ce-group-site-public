@@ -497,7 +497,7 @@ function stagger() {
 function countUp(el) {
   const target = Number(el.dataset.count || 0), suf = el.dataset.suffix || '';
   if (REDUCE || !target) { el.textContent = fmt(target) + suf; return; }
-  const t0 = performance.now(), dur = 450;
+  const t0 = performance.now(), dur = 1700;
   const step = t => {
     const p = clamp((t - t0) / dur, 0, 1), e = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
     el.textContent = fmt(Math.round(target * e)) + suf;
@@ -667,7 +667,8 @@ function pageParc(d) {
 function pageModele(d) {
   const out = $('#fiche'); if (!out) return;
   const key = new URLSearchParams(location.search).get('m') || '';
-  const m = d && d.models ? d.models.find(x => x.cle === key) || d.models.find(x => x.cle_photo === key) : null;
+  let legacyKey; try { const parts=JSON.parse(key); if(Array.isArray(parts)&&parts.length===3) legacyKey=parts; } catch(e) {}
+  const m = d && d.models ? d.models.find(x => x.cle === key) || d.models.find(x => x.cle_photo === key) || (legacyKey && d.models.find(x => x.cle_photo === legacyKey[0] && (x.moteurs||[]).includes(legacyKey[2]))) : null;
   if (!m) {
     out.innerHTML = `<div class="empty"><b>${d ? 'Modèle introuvable' : 'Catalogue momentanément indisponible'}</b><a class="link" href="${BASE}parc.html">Retour au parc</a></div>`;
     return;
