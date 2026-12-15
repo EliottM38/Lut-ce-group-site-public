@@ -15,6 +15,10 @@ export default async function handler(req,res) {
   if(!SUPABASE_URL||!secret)return res.status(503).json({error:'Service indisponible'});
   const b=req.body||{}, model=schema[b.type];
   if(!model || !Array.isArray(b.answers) || b.answers.length>35 || b.answers.some(a=>!a||typeof a.id!=='string'||typeof a.value!=='string'||a.value.length>2000)||new Set(b.answers.map(a=>a.id)).size!==b.answers.length) return res.status(400).json({error:'Demande invalide'});
+  const pseudoId=b.type==='sal'?'320913023':'1247711229', forumId=b.type==='sal'?'820698555':'345799069', forfaitId=b.type==='sal'?'495434722':'1018302223';
+  const pseudo=pick(b.answers,pseudoId).trim();
+  if(!pseudo)return res.status(400).json({error:'Indiquez votre pseudo jeu.'});
+  try{const base=SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/',headers={apikey:secret,Authorization:'Bearer '+secret};const query=await fetch(base+'membres?select=id,pseudo,pseudo_forum,forfait&pseudo=eq.'+encodeURIComponent(pseudo)+'&limit=2',{headers});if(!query.ok)throw Error();const rows=await query.json();const member=rows.find(m=>m.pseudo.toLocaleLowerCase('fr')===pseudo.toLocaleLowerCase('fr'));if(!member)return res.status(400).json({error:'Pseudo jeu introuvable. Vérifiez son orthographe.'});if(!['Standard','Ultimate'].includes(member.forfait))return res.status(400).json({error:'Fiche membre incomplète. Contactez l’équipe.'});for(const [id,value] of [[pseudoId,member.pseudo],[forumId,member.pseudo_forum||'Non renseigné'],[forfaitId,member.forfait]]){const answer=b.answers.find(a=>a.id===id);if(!answer)return res.status(400).json({error:'Champs invalides'});answer.value=value;}}catch(e){return res.status(503).json({error:'Vérification du pseudo indisponible. Réessayez.'});}
   const value=id=>pick(b.answers,id);
   let questions=[...model.common], section;
   if(b.type==='sal') {const q=model.common.find(x=>x.id==='175395662');section=model.sections[String(target(q,value(q.id)))];if(!section)return res.status(400).json({error:'Type de demande invalide'});questions.push(...section.fields);}
