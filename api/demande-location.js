@@ -1,5 +1,3 @@
-// Le FDD2 est un autocar, même si sa fiche indique historiquement Standards.
-const categoryOf = v => String(v.marque||'').trim().toLowerCase()==='vdl' && /^fdd2(?:\b|[-\s])/i.test(String(v.modele||'').trim()) ? 'LE & Cars' : v.categorie;
 // Les pourcentages s'appliquent à la base, suivis des remises fixes.
 function applyPromotions(base,promos,service,date){
  if(!Number.isFinite(base)||base<0||!/^\d{4}-\d{2}-\d{2}$/.test(date||''))throw new Error('Données de promotion invalides');
@@ -29,9 +27,9 @@ export default async function handler(req,res) {
     }catch(e){return res.status(503).json({error:'Recherche des membres indisponible'});}
   }
   if(!Number.isSafeInteger(Number(req.body?.membre_id))||Number(req.body.membre_id)<1)return res.status(400).json({error:'Choisissez votre nom dans la liste des membres.'});
-  try {const profile=await memberProfile(base,headers,Number(req.body.membre_id));if(!profile||!profile.niveau||!profile.forfait)return res.status(400).json({error:'Fiche membre incomplète : contactez l’équipe.'});const incoming=req.body;if(Number(incoming.niveau)!==profile.niveau||incoming.forfait!==profile.forfait||Number(incoming.deja_loues)!==profile.deja_loues)return res.status(409).json({error:'Votre fiche ou vos locations ont changé. Sélectionnez de nouveau votre nom.'});incoming.pseudo_jeu=profile.pseudo;incoming.pseudo_forum=profile.pseudo_forum||'';}catch(e){return res.status(503).json({error:'Vérification du membre indisponible'});}
+  try {const profile=await memberProfile(base,headers,Number(req.body.membre_id));if(!profile||!profile.niveau||!profile.forfait)return res.status(400).json({error:'Fiche membre incomplète : contactez l’équipe.'});const incoming=req.body;if(Number(incoming.niveau)!==profile.niveau||incoming.forfait!==profile.forfait||Number(incoming.deja_loues)!==profile.deja_loues)return res.status(409).json({error:'Votre fiche ou vos locations ont changé. Sélectionnez de nouveau votre nom.'});incoming.pseudo_jeu=profile.pseudo;if(profile.pseudo_forum)incoming.pseudo_forum=profile.pseudo_forum;}catch(e){return res.status(503).json({error:'Vérification du membre indisponible'});}
   const b=req.body||{},text=x=>typeof x==='string'&&x.trim().length>0&&x.trim().length<=100;
-  if(!text(b.pseudo_jeu)||(typeof b.pseudo_forum!=='string'||b.pseudo_forum.length>100)||!['Standard','Ultimate'].includes(b.forfait)||!Number.isInteger(b.deja_loues)||b.deja_loues<0||b.deja_loues>10000)return res.status(400).json({error:'Vérifiez les informations de la demande'});
+  if(!text(b.pseudo_jeu)||!text(b.pseudo_forum)||!['Standard','Ultimate'].includes(b.forfait)||!Number.isInteger(b.deja_loues)||b.deja_loues<0||b.deja_loues>10000)return res.status(400).json({error:'Vérifiez les informations de la demande'});
   if(!Number.isInteger(b.niveau)||b.niveau<1||b.niveau>100)return res.status(400).json({error:'Indiquez votre niveau sur Transport Manager.'});
   const niveauOK=c=>c==='BHNS'?b.niveau>=3:c==='LE & Cars'?b.niveau>=4:true;
   const mode=b.mode||(Array.isArray(b.refs)?'refs':'types'), validCategories=['Minibus','Midibus','Standards','Articulés','BHNS','LE & Cars'];
@@ -48,7 +46,7 @@ export default async function handler(req,res) {
     let vehicules,chosen=[];
     if(mode==='places')vehicules=[{label:`Demande par capacité : ${b.places} places`,places:b.places}];
     else {
-      const response=await fetch(base+'parc_vehicules?select=ref,marque,modele,categorie,moteur,statut,places&publie=eq.true',{headers});if(!response.ok)throw Error('catalogue');const rows=(await response.json()).map(v=>({...v,categorie:categoryOf(v)}));
+      const response=await fetch(base+'parc_vehicules?select=ref,marque,modele,categorie,moteur,statut,places&publie=eq.true',{headers});if(!response.ok)throw Error('catalogue');const rows=await response.json();
       if(mode==='models'){
         const norm=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
         const key=v=>JSON.stringify([norm(v.marque)+'|'+norm(v.modele),v.categorie||'',v.moteur||'']);vehicules=[];

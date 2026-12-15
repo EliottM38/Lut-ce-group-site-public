@@ -1,5 +1,3 @@
-// Le FDD2 est un autocar, même si sa fiche indique historiquement Standards.
-const categoryOf = v => String(v.marque||'').trim().toLowerCase()==='vdl' && /^fdd2(?:\b|[-\s])/i.test(String(v.modele||'').trim()) ? 'LE & Cars' : v.categorie;
 // ============================================================
 // API PUBLIQUE (lecture seule) du site public
 // ------------------------------------------------------------
@@ -142,7 +140,7 @@ export default async function handler(req, res) {
   if (!dbH) return res.status(503).json({ error: 'Catalogue indisponible' });
   try {
     const rows = await getJSON(dbBase + 'parc_vehicules?select=id,ref,marque,modele,categorie,moteur,annee,places,portes,clim,accessibilite,options,conso,statut,retour,etat_tech,etat_int&publie=eq.true&order=ref.asc', dbH);
-    vehicles = rows.map(v => ({ ...v, categorie: categoryOf(v), cle: cleOf(v.marque, v.modele) }));
+    vehicles = rows.map(v => ({ ...v, cle: cleOf(v.marque, v.modele) }));
     sources.manual = true;
   } catch (e) {
     return res.status(503).json({ error: 'Catalogue indisponible' });
