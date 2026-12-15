@@ -732,8 +732,3 @@ body[data-form-kind] .demande-form{padding:clamp(22px,4vw,48px);border:1px solid
 .offer-card input{position:absolute;left:20px;top:28px;accent-color:#b89141}.offer-card strong{font-size:1.15rem}.offer-card small{line-height:1.65}.offer-card:hover{border-color:var(--gold);box-shadow:0 10px 24px #080f2810}.offer-card:has(input:checked){box-shadow:0 0 0 2px var(--gold),0 12px 30px #080f2810}
 body[data-form-kind] .demande-form{border-radius:26px;box-shadow:0 18px 50px #080f280d}body[data-form-kind] .form-field{margin:24px 0;animation:request-enter .5s cubic-bezier(.22,1,.36,1) both}body[data-form-kind] .form-field input:not([type=checkbox]),body[data-form-kind] .form-field select,body[data-form-kind] .form-field textarea{border-radius:12px;transition:border-color .3s ease,box-shadow .3s ease}body[data-form-kind] .form-field :is(input,select,textarea):focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #caa65a35}
 @media(max-width:700px){.request-path{min-height:125px}}@media(prefers-reduced-motion:reduce){.request-path,.request-path::after,.request-path>i:last-child,.offer-card,body[data-form-kind] .form-field,.location-layout:not([hidden]){animation:none;transition:none}}
-.request-icon{width:28px;height:28px;flex:none;color:var(--gold)}
-.request-start:not([hidden]){animation:request-enter .5s ease both}
-.request-start.request-exit,.location-layout.request-exit:not([hidden]){animation:request-exit .18s ease forwards;pointer-events:none}
-@keyframes request-exit{to{opacity:0;transform:translateY(-8px)}}
-@media(prefers-reduced-motion:reduce){.request-start:not([hidden]),.request-start.request-exit,.location-layout.request-exit:not([hidden]){animation:none}}
