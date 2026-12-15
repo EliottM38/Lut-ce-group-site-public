@@ -23,19 +23,14 @@
   const options=[];const add=(label,node)=>{if(!node)return;const x=unpack(node);if(options.some(o=>o.refs.slice().sort().join('|')===x.refs.slice().sort().join('|'))){const prev=options.find(o=>o.refs.slice().sort().join('|')===x.refs.slice().sort().join('|'));prev.label+=' · '+label;return;}options.push({...x,label});};
   add('Le moins cher',candidates.slice().sort((a,b)=>a.cost-b.cost||a.n-b.n)[0]);
   add('Le moins de véhicules',candidates.slice().sort((a,b)=>a.n-b.n||a.cost-b.cost)[0]);
-  add('États connus les plus élevés parmi ces packs',candidates.filter(x=>x.known===x.n).sort((a,b)=>(b.quality/b.n)-(a.quality/a.n)||a.cost-b.cost)[0]);
+  const bestKnown=candidates.filter(x=>x.known===x.n).sort((a,b)=>(b.quality/b.n)-(a.quality/a.n)||a.cost-b.cost)[0];let bestQuality=bestKnown;
   // Un parcours supplémentaire privilégie les véhicules dont les deux états
   // sont connus et élevés, y compris si un autre pack de même taille coûte moins.
   const best=pool.filter(x=>x.quality!==null).sort((a,b)=>b.quality-a.quality||b.seats-a.seats);let selected=[],capacity=0;
   for(const item of best){if(capacity>=target||selected.length>=100)break;selected.push(item);capacity+=item.seats;}
-  if(capacity>=target){selected.sort((a,b)=>a.weekly-b.weekly||a.cost-b.cost);let node={n:0,cap:0,cost:0,quality:0,known:0,prev:null,item:null};for(const item of selected)node={n:node.n+1,cap:node.cap+item.seats,cost:node.cost+(node.n<free?0:item.cost),quality:node.quality+item.quality,known:node.known+1,prev:node,item};if(!Number.isFinite(budget)||priceTotal(node.cost)<=budget)add('Priorité aux meilleurs états',node);}
+  if(capacity>=target){selected.sort((a,b)=>a.weekly-b.weekly||a.cost-b.cost);let node={n:0,cap:0,cost:0,quality:0,known:0,prev:null,item:null};for(const item of selected)node={n:node.n+1,cap:node.cap+item.seats,cost:node.cost+(node.n<free?0:item.cost),quality:node.quality+item.quality,known:node.known+1,prev:node,item};if((!Number.isFinite(budget)||priceTotal(node.cost)<=budget)&&(!bestQuality||node.quality/node.n>bestQuality.quality/bestQuality.n||(node.quality/node.n===bestQuality.quality/bestQuality.n&&node.cost<bestQuality.cost)))bestQuality=node;}
 
-  // Une proposition par unité privilégie les consommations connues par place.
-  for(const group of ['thermique','electrique']){
-    const ranked=pool.filter(x=>x.energy===group&&x.consumption!==null).sort((a,b)=>(a.consumption/a.seats)-(b.consumption/b.seats)||b.seats-a.seats);let picked=[],cap=0;
-    for(const item of ranked){if(cap>=target||picked.length>=100)break;picked.push(item);cap+=item.seats;}
-    if(cap>=target){picked.sort((a,b)=>a.weekly-b.weekly||a.cost-b.cost);let node={n:0,cap:0,cost:0,quality:0,known:0,prev:null,item:null};for(const item of picked)node={n:node.n+1,cap:node.cap+item.seats,cost:node.cost+(node.n<free?0:item.cost),quality:node.quality+(item.quality??0),known:node.known+(item.quality===null?0:1),prev:node,item};if(!Number.isFinite(budget)||priceTotal(node.cost)<=budget)add(group==='thermique'?'Consommation thermique réduite':'Consommation électrique réduite',node);}
-  }
+  add('Véhicules en meilleur état',bestQuality);
   return {offers:options,limited};
  }
  const api={search};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Offres=api;
