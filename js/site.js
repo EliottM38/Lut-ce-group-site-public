@@ -125,6 +125,7 @@ function footerHTML() {
       <div><h4>Exploitation &amp; Financement</h4><ul>${L('pole-exploitation.html', 'Pôle Exploitation')}${L('pole-exploitation.html#ateliers', 'Ateliers de l’Alliance')}${L('pole-financement.html', 'Pôle Financement')}${L('pole-financement.html#gold', 'Programme concession')}</ul></div>
       <div><h4>Liens utiles</h4><ul>${K('forum', 'Forum Transport Manager')}${K('tm', 'Transport Manager')}${K('demande_location', 'Demande de location')}${K('sal', 'Formulaire S.A.L')}${K('intervention', 'Intervention atelier')}${K('remboursement', 'Demande de remboursement')}${K('disponibilites', 'Disponibilités du parc')}<span id="ftr-extra" style="display:contents"></span></ul></div>
     </div>
+    <p class="ftr-disclaimer">Ce site est entièrement fictif et conçu uniquement dans le cadre du jeu Transport Manager.</p>
     <div class="ftr-bot"><span>Lutèce Group</span>
       <span class="lg"><a href="${BASE}mentions-legales.html">Mentions légales</a><a href="${BASE}confidentialite.html">Confidentialité</a><a href="${BASE}cgv-cgu.html">CGV / CGU</a></span></div>
   </div></footer>
