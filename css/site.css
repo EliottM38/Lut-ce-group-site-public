@@ -763,3 +763,5 @@ body[data-form-kind] .demande-form,.location-main{padding:clamp(24px,4vw,48px);b
 html[data-theme=dark] .location-main{background:#121c38;border-color:#344365}html[data-theme=dark] .location-type:has(input:checked){background:#30281a}html[data-theme=dark] .offer-metrics span{background:#243150;color:#d4def2}
 @media(max-width:600px){.location-main{padding:22px}.offer-top{flex-direction:column}.offer-price{text-align:left}.location-type{grid-template-columns:minmax(0,1fr) 0 75px}}
 @media(prefers-reduced-motion:reduce){.morph-button,.morph-button::before{transition:none;animation:none}}
+
+.ftr-disclaimer{margin:28px 0 16px;color:rgba(255,255,255,.72);font-size:14px;line-height:1.55}
