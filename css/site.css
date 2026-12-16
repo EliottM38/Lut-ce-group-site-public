@@ -777,3 +777,7 @@ html[data-theme=dark] body[data-form-kind] .service-layout .demande-form,html[da
 @media(max-width:800px){.service-layout{grid-template-columns:1fr}.service-aside{order:-1}.service-aside-line{display:inline-block;margin-right:16px;padding:10px 0}.location-summary{grid-row:auto}}
 @media(prefers-reduced-motion:reduce){.form-rule,.offer-card,.location-type{animation:none;transition:none}}
 html[data-theme=dark] .demande-form :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:#121c38;color:#f1f3fa;border-color:#435173}html[data-theme=dark] .demande-form select option{background:#121c38;color:#f1f3fa}
+/* Un formulaire centré et des choix visibles dès la première étape. */
+.service-layout{display:block;max-width:850px}.service-layout .demande-form{margin:auto}.location-choice{margin:28px 0 8px;padding:0}.location-choice legend{margin-bottom:14px}.category-level-message:empty{display:none}.category-level-message{font-size:.875rem;line-height:1.5;color:var(--muted)}.need-intro{margin:20px 0 24px;padding:18px 20px;border-left:3px solid var(--gold);background:var(--soft);border-radius:0 12px 12px 0}.need-intro p{margin:6px 0 0}.location-choice label{cursor:pointer;transition:border-color .25s ease,background-color .25s ease}.location-choice label:focus-within{outline:2px solid var(--gold);outline-offset:3px}.location-choice input{accent-color:#b99137}
+html[data-theme=dark] .need-intro{background:#1b2a48}
+@media(prefers-reduced-motion:reduce){.location-choice label{transition:none}}
